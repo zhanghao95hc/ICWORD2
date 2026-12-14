@@ -52,23 +52,31 @@ function chart(){
   const scale=Math.min(615/(right-left),493/(base-top));
   const x=v=>350+(v-(left+right)/2)*scale,y=v=>269+(v-(top+base)/2)*scale;
   const rect=(l,n,r,b,fill,edge='none')=>`<rect x="${x(l)}" y="${y(n)}" width="${(r-l)*scale}" height="${(b-n)*scale}" fill="${fill}" stroke="${edge}" stroke-width="1.7"/>`;
+  const contours=[['low','#527880','#384f5d'],['quay','#688f86','#496869'],['rise','#c4aa76','#92754b'],['peak','#e6c98a','#b3915d'],['house','#a25e44','#492f2d']];
+  const gradients=contours.map(([id,top,base])=>`<linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${base}"/></linearGradient>`).join('');
   let terrain='';
   for(const {l,n,r,b,h,end} of tiles){
-    terrain+=rect(l,n,r,b,h!==end?'#8c7760':h>=3?'#cdac76':h>0?'#a18a63':h===0?'#567679':'#3d565f','#f3d698');
+    terrain+=rect(l,n,r,b,h!==end?'#8c7760':h>=3?'url(#peak)':h>0?'url(#rise)':h===0?'url(#quay)':'url(#low)','#f3d698');
     if(h!==end)for(let i=1;i<8;i++)terrain+=rect(l,n+(b-n)*i/8,r,n+(b-n)*i/8+.081,'#f3dda9');
   }
-  for(const b of blocks)terrain+=rect(...b,'#213c44','#334745');
-  if(s.map==='quay')for(const l of [-8.85,2.32])terrain+=rect(l,-7.91,l+6.56,-3,'#543d39','#916956');
+  for(const b of blocks)terrain+=rect(...b,'url(#roof)','#1a3136');
+  if(s.map==='quay')for(const l of [-8.85,2.32])terrain+=rect(l,-7.91,l+6.56,-3,'url(#house)','#c7986e');
   const mark=p=>[x(HD.X(p.x)),y(HD.Z(p.y))].join(' ');
   const player=mark(s);
   const marks=list.map((p,i)=>`<g data-pin="${i}" transform="translate(${mark(p)})"><circle r="15" fill="${p.main?'#67431f':'#173543'}" stroke="${p.main?'#fff1b9':'#ffe1a0'}" stroke-width="2"/><text y="6" text-anchor="middle" font-size="18" fill="white">${i+1}</text></g>`).join('');
   const body=`<div class="mapGrid"><div><svg id="plan" viewBox="0 0 700 540">
-    <defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M0 32V0H32" fill="none" stroke="#ffeec021"/></pattern></defs>
-    <rect width="700" height="540" fill="url(#grid)"/>${terrain}
-    <g fill="#e9ce96" transform="translate(44 52)"><path d="M0 -17L9 13 0 6 -9 13z"/><text y="-24" text-anchor="middle" font-size="16">北</text></g>
+    <defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M0 32V0H32" fill="none" stroke="#ffeec021"/></pattern>${gradients}
+      <pattern id="roof" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#1a3340"/><path d="M0 7L7 0" stroke="#38555a"/></pattern>
+      <pattern id="swell" width="72" height="45" patternUnits="userSpaceOnUse">
+        <path d="M3 8q4 4 8 0q4 4 8 0q4 4 8 0M44 31q4 4 8 0q4 4 8 0" fill="none" stroke="#89eee02e"/>
+      </pattern>
+    </defs>
+    <rect width="700" height="540" fill="url(#swell)"/>
+    <rect width="700" height="540" fill="url(#grid)"/><g class="landmass">${terrain}</g>
+    <g pointer-events="none" color="#f8d599" transform="translate(54 61) scale(.87)">${compass}<text y="-47" text-anchor="middle" font-size="17" fill="#ffe9af">北</text></g>
     <polyline id="walkline" fill="none" stroke="#ffdf84" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 8"/>
     ${marks}<g pointer-events="none" transform="translate(${player})"><circle fill="#0b3039" r="10"/><path d="M0 -9L8 0 0 9 -8 0Z" fill="#5ffbdf" stroke="white" stroke-width="2"/></g>
-    </svg><footer><b>◆ 陆汐</b>　　浅金为高地　　横纹为阶梯</footer></div><nav>
+    </svg><footer><b>◆ ${specialists[s.leader||'lu'].name}</b>　　浅金为高地　　横纹为阶梯</footer></div><nav>
     ${list.map((p,i)=>btn('goto'+i,'<i>'+(i+1)+'</i>'+p.label+(p.main?'　'+icon('star'):''))).join('')}
     ${btn('back','返回　Esc')}</nav></div>`;
   const commands={back:()=>toMap()};
@@ -81,6 +89,10 @@ function chart(){
     toMap();journeyTo(HD.screen((pt.x-350)/scale+(left+right)/2,(pt.y-269)/scale+(top+base)/2));
   };
   const lines=list.map(p=>[player,...HD.route(s.map,s,p).map(mark)].join(' '));
-  const refresh=()=>$('walkline')?.setAttribute('points',lines[selection]||'');
+  const pins=ui.querySelectorAll('[data-pin]'),route=$('walkline');
+  const refresh=()=>{
+    route.setAttribute('points',lines[selection]||'');
+    pins.forEach((pin,i)=>pin.classList.toggle('destination',i===selection))
+  };
   new MutationObserver(refresh).observe(document.querySelector('.atlas nav'),{attributes:true,subtree:true,attributeFilter:['class']});refresh();
 }

@@ -24,7 +24,7 @@ const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('n
           const units=membersAt(s.stage).map(id=>({id,hp:88,guard:cover}));
           const foes=formation(enemies.findIndex(e=>e.pic===pic)),foe=foes.find(f=>f.pic===tech);
           const link=pairs.find(l=>l.tech===tech),wave=units.find(m=>waves[m.id].tech===tech);
-          const actor=link?.ids[0]||wave?.id||units.find(m=>specialists[m.id].moves.some(([t])=>t===tech))?.id||'lu';
+          const actor=link?.ids[0]||wave?.id||units.find(m=>[...specialists[m.id].moves,specialists[m.id].signature].some(skill=>skill.tech===tech))?.id||'lu';
           const kind=foe?(foe.slot?'assist':'surge'):link?'duet':wave?'spread':tech==='sync'?'sync':'analog';
           window.clip=tech==='idle'?null:HD.choreography(kind,link?.hits||n,cover);
           const targets=foe?(foe.slot?['lu']:units.map(m=>m.id)):link?.all||wave?foes.map(f=>f.id):['enemy'];

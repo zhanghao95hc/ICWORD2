@@ -61,13 +61,13 @@ const sound = (()=>{
   }
   function play(name,heavy=false){
     if(!ctx)return;
-    const cue=({spectrum:[58,65,70,74,82],clamp:[60,72,67,60],fanout:[69,81,69,81,93],
+    const cue=({assertion:[77,77,82,89],centroid:[60,76,76,60,84],route:[68,75,82,87],zero:[67,79,67,79,72],fsm:[62,69,74,81,74],proof:[82,78,74,78,90],spectrum:[58,65,70,74,82],clamp:[60,72,67,60],fanout:[69,81,69,81,93],
       interleave:[72,79,74,81,76,83,88],chop:[62,74,69,81,74,86],buck:[55,62,67,74,79,86],
       crab:[64,43],fish:[67,62,51],cicada:[88,85,88],shell:[71,65,59],bridge:[62,74,61,74],sar:[82,75,79,77],phase:[70,71,70,70],edge:[60,84,84],gate:[84,72,60,48],
       pump:[58,65,70,77],switch:[79,67,79,91],supply:[62,69,74,78,81],
       jelly:[91,88,86,81],bug:[57,81,46,81],dragon:[46,51,58,63,70,75],ray:[74,67,62,55,50],analog:[60,79,86],digital:[76,64,88],sync:[64,71,76,83,90],guard:[59,66,78],block:[91,83,71],strike:[54,47],surge:[46,53,58,65,70],rescue:[62,69,81]})[name];
     if(cue){
-      const edge=['sar','edge','switch','bug','gate'].includes(name);
+      const edge=['sar','edge','switch','bug','gate','assertion','fsm','proof'].includes(name);
       cue.forEach((n,i)=>note(fx,n,ctx.currentTime+i*(heavy?.093:.061),edge?.083:.238,.082,edge?'triangle':'sine',.005));
       if(heavy)note(fx,35,ctx.currentTime,.67,.21,'triangle',.07,57);
       return

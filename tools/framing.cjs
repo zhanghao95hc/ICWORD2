@@ -26,7 +26,9 @@ const sources=require('esbuild').buildSync({
         const cam=new QA.PerspectiveCamera(30,16/9,.3,120),tmp=new QA.Vector3();
         const report={pic,top:900,bottom:0,left:1600,right:0,frames:0,below:0,above:0,steps:0};
         const members=membersAt(7);
-        const skills=members.flatMap(id=>specialists[id].moves.map(([t],j)=>[j===0?'analog':j===1?'digital':t==='gate'?'guard':t==='supply'?'heal':'sync',j<2?4:t==='sync'?2:1,false,id,t]));
+        const skills=members.flatMap(id=>[...specialists[id].moves,specialists[id].signature].map(({tech:t,field,cost})=>[
+          field?(['rtl','backend','verify','adc'].includes(field)?'digital':'analog'):t==='gate'?'guard':t==='supply'?'heal':'sync',
+          field&&!cost?4:t==='sync'?2:1,false,id,t]));
         const foes=formation(enemies.findIndex(e=>e.pic===pic));
         for(const [kind,count,guard,actor='lu',tech=pic,partner] of [...skills,
           ...members.map(id=>['spread',1,false,id,waves[id].tech]),

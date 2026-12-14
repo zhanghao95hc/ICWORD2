@@ -41,7 +41,7 @@ function bank(index=1,error=''){
       sound.play('error');bank(index,mv>50?'压降过大。换大一档电容，减缓电压下降。':'容量超出空间限制。选择装得下的规格。');select(4,true);return
     }
     sound.play('save');
-    talk([['lu','最低点只掉了 36.4 毫伏。拉下手柄吧！'],['captain','泵转起来了。可是……那道紫光在往闸里钻！'],['lu','逆流鳐。它每次行动后都会换弱点。看左上角的信号，别连按同一招。']],()=>pumpStep(2,'稳定供电 · 迎战逆流鳐'));
+    talk([['lu','最低点只掉了 36.4 毫伏。拉下手柄吧！'],['captain','泵转起来了。可是……那道紫光在往闸里钻！'],['lu','逆流鳐！供电压降和纹波混叠缠在了一起。它每次反击都会换一种故障，留意左上角。']],()=>pumpStep(2,'稳定供电 · 迎战逆流鳐'));
   };
   const choices=values.map((v,i)=>btn('cap'+i,v+' µF',i===index?'chosen':'')).join('');
   show('experiment',frame('潮音泵站　·　储能电容',`<div class="experiment">

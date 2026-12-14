@@ -3,7 +3,7 @@ import {ease} from './choreography.js';
 
 const cyan=0x21f6ff,hot=0xff4928,gold=0xffb12f,white=0xfff8cc,green=0x4dff90,pink=0xff41ca,blue=0x627fff;
 const tau=Math.PI*2,{sin,cos}=Math;
-export const ink={spectrum:cyan,clamp:green,fanout:gold,interleave:0x6ad4ff,chop:0x74ffd1,buck:0xffc959,bridge:cyan,sar:gold,sync:0xb4faff,pump:green,switch:0xa6ff44,supply:green,phase:0x69acff,edge:gold,gate:hot};
+export const ink={assertion:0xff79ac,centroid:0xffc267,route:0x65b4ff,zero:0x53ffd9,fsm:0xc594ff,proof:0xff93cf,spectrum:cyan,clamp:green,fanout:gold,interleave:0x6ad4ff,chop:0x74ffd1,buck:0xffc959,bridge:cyan,sar:gold,sync:0xb4faff,pump:green,switch:0xa6ff44,supply:green,phase:0x69acff,edge:gold,gate:hot};
 // Coordinates are local to the component that is switching. Near and far edges
 // have real depth, so the silicon, contacts and characters can occlude each other.
 export function schematics({line,path,star,glow,ring}){
@@ -46,7 +46,80 @@ export function schematics({line,path,star,glow,ring}){
       }
       draw([floor(-width,-depth),floor(width,-depth),floor(width,depth),floor(-width,depth),floor(-width,-depth)],c,.04,1.14,true)
     };
-    if(tech==='spectrum'||tech==='interleave'){
+    if(tech==='assertion'){
+      // A travelling assertion window locks onto a forbidden pulse.
+      const x=-1.25+1.78*open-.53*shut;
+      for(const j of symmetric){
+        const y=1.32+j*.54;
+        draw([front(-1.35,y),front(-.74,y),front(-.74,y+.36),front(-.23,y+.36),front(-.23,y),front(.21,y),
+          front(.21,y+(j>0?.39:0)),front(.68,y+(j>0?.39:0)),front(.68,y),front(1.34,y)],j>0?col:cyan,.044,1.42);
+        const d=x+j*(.67-.56*shut);
+        draw([front(d-j*.27,.31),front(d,.31),front(d,2.6),front(d-j*.27,2.6)],white,.04,1.35)
+      }
+      plate(front(x,.55),front(x,2.36),col,.059);
+      star(front(x,1.36),.32,col,1.7*k)
+    }else if(tech==='centroid'){
+      // A-B-B-A / B-A-A-B unit cells assemble about their common centre.
+      for(let i=0;i<4;i++)for(const j of symmetric){
+        const x=(i-1.5)*(.85-.43*shut),z=j*(.64-.37*shut);
+        const c=(i===0||i===3)===(j>0)?gold:cyan;
+        const at=(dx,dz)=>pt(x+dx,.16+(.27+.13*j)*(1-open),z+dz);
+        draw([at(-.18,-.19),at(.18,-.19),at(.18,.19),at(-.18,.19),at(-.18,-.19)],c,.046,1.9,true);
+        plate(at(-.11,0),at(.11,0),c,.073);
+        via(at(0,.18*j),white,.047)
+      }
+      ring(pt(0,.23),size*(1.56-.61*shut),gold,.036,k*1.75,true);
+      for(const j of symmetric)draw([pt(0,.23),pt(0,1.59),pt(.73*j,1.59+.71*(1-shut))],j<0?cyan:gold,.048,1.36)
+    }else if(tech==='route'){
+      // Shield vias land on both sides of a routed trace.
+      for(const j of [-1,0,1]){
+        const z=j*(.91-.49*shut),c=j?col:white;
+        const coords=[[-1.26,-.37],[-.69,-.37],[-.26,.06],[.51,.06],[.94,.49],[1.32,.49]];
+        const pts=coords.map(([x,d])=>pt(x,.19,d+z));
+        draw(pts,c,.062,1.65,true);
+        for(const i of [0,2,3,5]){
+          const [x,d]=coords[i];via(pts[i],c,.085);
+          if(j)plate(pts[i],pt(x,.26+open*(1-shut)*(1.32+.23*sin(i*2)),d+z),c,.037)
+        }
+      }
+    }else if(tech==='zero'){
+      // Opposite chopper phases collapse into a single zero line.
+      for(const j of symmetric){
+        const c=j===1?col:gold;
+        for(let i=0;i<4;i++){
+          const x=(i-2)*.63,h=j*(i%2?1:-1)*(.72-.69*shut);
+          draw([front(x,1.29-h),front(x,1.29+h),front(x+.63,1.29+h)],c,.047,1.35)
+        }
+        plate(front(-1.24,1.29+j*(1-shut)),front(1.24,1.29-j*(1-shut)),c,.041)
+      }
+      ring(pt(0,.17),size*(1.31-.81*shut),col,.046,k*1.47,true,age*6,tau,8)
+    }else if(tech==='fsm'){
+      const nodes=[];
+      for(let i=0;i<4;i++){
+        const angle=i*tau/4+age*.92,r=1.14-.85*shut;
+        const q=front(r*cos(angle),1.32+r*sin(angle));nodes.push(q);
+        ring(q,.23*size,i===beat%4?white:col,.046,k*1.91,false);
+        star(q,.13,col,k*1.6)
+      }
+      for(let i=0;i<4;i++){
+        const a=nodes[i],b=nodes[(i+1)%4];
+        draw([a,b],i===beat%4?white:col,.034,1.55);
+        glow(a.clone().lerp(b,open),white,.48,k)
+      }
+      trace(-1.12,.71,0,0,col);trace(1.12,-.71,0,0,col)
+    }else if(tech==='proof'){
+      // Two logic cones converge at a single comparison point.
+      for(const j of symmetric){
+        const c=j>0?col:cyan,x=j*(1.22-.65*shut);
+        for(let i=0;i<4;i++){
+          const y=.49+i*.56,h=i<2?.78:1.88;
+          draw([front(x,y),front(x*.81,y),front(x*.81,h),front(x*.48,h),front(0,1.33)],c,.037,1.45);
+          glow(front(x,y),c,.36,k*1.47)
+        }
+        draw([front(-.45,1.33),front(0,1.33+j*.46),front(.45,1.33)],white,.048,1.7)
+      }
+      star(front(0,1.33),.16+.34*shut,col,k*1.9)
+    }else if(tech==='spectrum'||tech==='interleave'){
       // A spectral envelope resolves into sampled bars. Interleaved lanes
       // alternate sampling instant and polarity on successive contacts.
       const multi=tech==='interleave',n=multi?10:15;

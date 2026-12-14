@@ -41,7 +41,11 @@ function placeTags(){
     p.node.classList.toggle('off',distant);
     a.x=clamp(a.x,57,1543);a.y=clamp(a.y,146,808);
     if(Math.abs(a.x-head.x)<81&&Math.abs(a.y-head.y)<101)a.x+=a.x>800?-96:96;
-    while(placed.some(q=>Math.abs(a.x-q.x)<68&&Math.abs(a.y-q.y)<71))a.y+=74;
+    // Keep the destination pin clickable above the party portraits.
+    const aboveParty=s.stage>=2&&a.x>(s.stage===2?1350:1260);
+    if(aboveParty)a.y=Math.min(728,a.y);
+    const step=aboveParty&&a.y>461?-74:74;
+    while(placed.some(q=>Math.abs(a.x-q.x)<68&&Math.abs(a.y-q.y)<71))a.y+=step;
     placed.push(a);
     if(dd<d&&reachable(p)){closest=p;d=dd}
     p.node.style.transform='translate('+clamp(a.x,50,1550).toFixed(1)+'px,'+clamp(a.y,129,818).toFixed(1)+'px)';
@@ -217,12 +221,13 @@ function render(ts){
   const dt=Math.min(.05,now-lastFrame);lastFrame=now;
   if(!document.hidden){
     if(mode==='map')move(dt);
-    if(!['load','title','drills','crew','loadMenu','settings','end','journal','chart','help','question'].includes(mode))s.elapsed+=dt;
+    if(!['load','title','drills','crew','report','loadMenu','settings','end','journal','chart','help','question'].includes(mode))s.elapsed+=dt;
     scenery(opts.motion?now:0,dt);revealScene();
   }
   requestAnimationFrame(render);
 }
 async function boot(){
+  $('load').insertAdjacentHTML('afterbegin',crest);
   const all=[...HD.textures,'ray','overture','dawn','duellists','guardians','residents','kidFace','merchantFace','owlFace','luFace','qiFace','captainFace','kid','qi','merchant','captain','owl','jelly','bug','dragon','traveller','companions'];
   let loaded=0;
   await Promise.all(all.map(async name=>{

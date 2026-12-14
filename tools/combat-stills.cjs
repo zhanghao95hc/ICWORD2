@@ -22,7 +22,7 @@ fs.mkdirSync(dir,{recursive:true});
           const enemy=b.foes.find(e=>e.pic===tech),link=pairs.find(pair=>pair.tech===tech);
           const wave=b.members.find(m=>waves[m.id].tech===tech);
           const kind=enemy?(enemy.slot?'assist':'surge'):link?'duet':wave?'spread':tech==='gate'?'guard':tech==='sync'?'sync':'analog';
-          b.active=Math.max(0,b.members.findIndex(m=>m.id===link?.ids[0]||m===wave||specialists[m.id].moves.some(([key])=>key===tech)));
+          b.active=Math.max(0,b.members.findIndex(m=>m.id===link?.ids[0]||m===wave||[...specialists[m.id].moves,specialists[m.id].signature].some(skill=>skill.tech===tech)));
           const clip=HD.choreography(kind,link?.hits||(tech==='sync'?2:1));
           clip.tech=tech;clip.partner=link?.ids[1]||(tech==='sync'?'qi':null);clip.source=enemy?.id;
           clip.targets=enemy?(enemy.slot?[b.members[0].id]:b.members.map(m=>m.id)):link?.all||wave?b.foes.map(f=>f.id):['enemy'];

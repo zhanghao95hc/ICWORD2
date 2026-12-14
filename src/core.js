@@ -56,6 +56,14 @@ function revealScene(){
   cover.animate([{opacity:1},{opacity:.86,offset:.22},{opacity:0}],{duration:472,easing:'ease-in-out'});
 }
 const paths={
+  tune:'M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M13 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+  sail:'M2 17h20l-4 4H6zM12 2 4 14h8zM15 5v9h6z',load:'M4 4v6h6M4 10a8.5 8.5 0 1 1 1 8M12 8v5l3 1',
+  music:'M9 17V5l11-2v12M9 9l11-2M9 17a3.5 3 0 1 0 0 .1M20 15a3.5 3 0 1 0 0 .1',
+  clock:'M12 6v6l4 2M12 2a10 10 0 1 0 .1 0',
+  focus:'M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M12 8a4 4 0 1 0 .1 0',
+  pennant:'M5 22V3m0 1C10 0 14 8 21 3v10c-7 5-11-3-16 1',
+  team:'M8 4a4 4 0 1 0 .1 0M2 20v-2a6 5 0 0 1 12 0v2M16 4a4 4 0 0 1 0 8m1 2q5 0 5 6',
+  sparkle:'M10 3Q10 12 2 13Q10 14 10 22Q11 14 18 13Q11 12 10 3ZM18 2v7m-3-3.5h6',
   chart:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3z M9 2v17m6-14v17',
   sound:'M3 9h4l5-5v16l-5-5H3z M15.5 8q4 4 0 8 M18.5 5q7 7 0 14',
   quiet:'M3 9h4l5-5v16l-5-5H3z M16 9l6 6m0-6-6 6',
@@ -90,11 +98,19 @@ function select(i,silent=false){
   const set=focusables();if(!set.length)return;
   selection=(i+set.length)%set.length;
   set.forEach((b,j)=>b.classList.toggle('sel',j===selection));
+  if(mode==='title'){
+    const nav=set[selection].parentElement;
+    nav.style.setProperty('--slot',[...nav.children].indexOf(set[selection]));
+  }
+  if(mode==='battle')previewCommand(set[selection]);
   if(!silent)sound.play('nav');
 }
 function show(m,html,cmds={},cancel=null,idx=0){
   if(m!==mode)$('toast').classList.remove('on');
   const wasTalk=mode==='talk';
+  $('game').classList.toggle('still',!opts.motion);
+  ui.classList.toggle('adjusting',mode===m&&['settings','layout','experiment','report'].includes(m));
+  delete ui.dataset.scope;
   mode=m;actions=cmds;back=cancel;ui.innerHTML=html;
   if(opts.motion&&wasTalk&&m==='map')ui.animate([{opacity:0},{opacity:1}],{duration:310,easing:'ease-out'});
   $('game').dataset.mode=m;
@@ -108,18 +124,25 @@ function activate(id){
 function frame(title,content,cls=''){
   return `<div class="veil"><section class="panel ${cls}"><header>${icon('star')} ${title} ${icon('star')}</header>${content}</section></div>`;
 }
-const crest=`<svg class="crest" viewBox="0 0 420 96" fill="none" stroke="currentColor" stroke-width="1.4">
-<defs><g id="wire"><path d="M0 50H79L91 38H156L178 50M52 55H88L100 43H139L157 61H172M114 32H151L168 22H184M79 50H128L145 67H165"/><circle cx="49" cy="55" r="2"/><circle cx="111" cy="32" r="2.7"/><circle cx="168" cy="67" r="2"/><path fill="currentColor" d="M17 50l16-3 9 3-9 3zm70 0 6-4 6 4-6 4z"/></g></defs>
-<use href="#wire"/><use href="#wire" transform="translate(420) scale(-1 1)"/>
-<g transform="translate(210,48)"><circle r="34"/><circle r="29" stroke-dasharray="2 4"/><path d="M-44 0L-20-16 0-44 20-16 44 0 20 16 0 44-20 16Z M-48 0H-24L0-24 24 0H48M-24 0L0 24 24 0"/>
-<path d="M0-38L6-6 34 0 6 6 0 38-6 6-34 0-6-6Z" fill="#ffe4a6"/><path d="M0-12L9 0 0 12-9 0Z" fill="#227f82"/><circle r="3.8" fill="#fff7c9"/></g></svg>`;
+// The compass uses the same zero-centred coordinates on the chart, HUD and title.
+const compass=`<g fill="none" stroke="currentColor" stroke-width="1.25">
+  <circle r="35" fill="#092635" fill-opacity=".74"/><circle r="31.5" stroke-width="3" stroke-dasharray="1 3.12"/>
+  <circle r="27"/><path d="M-22-22 0-13 22-22 13 0 22 22 0 13-22 22-13 0Z" fill="#9c7036"/>
+  ${[0,90,180,270].map(a=>`<g transform="rotate(${a})"><path d="M0-45 8-8 0 0-8-8Z" fill="#ffe4a3"/><path d="M0-41V0L7-8Z" stroke="none" fill="#996e36"/><circle cy="-35" r="1.65" fill="#fffae2"/></g>`).join('')}
+  <path d="M0-13 11 0 0 13-11 0Z" fill="#103541"/><path d="M0-8 6 0 0 8-6 0Z" stroke="#b4fff6" fill="#39cbbf"/><path d="M0-6 1 0-4 0Z" fill="white" stroke="none"/>
+</g>`;
+const crest=`<svg class="crest" viewBox="0 0 468 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3">
+  <defs><g id="wire"><path d="M0 50H90L103 37H168L184 50H196M52 56H98L109 44H150L168 62H189M118 29H168L183 19H206M85 50H134L153 70H187M154 30L174 50M128 50L147 70"/>
+  <circle cx="49" cy="56" r="2.5"/><circle cx="115" cy="29" r="3"/><circle cx="190" cy="70" r="2.8"/><path fill="currentColor" d="M10 50l19-3 11 3-11 3zm70 0 7-5 7 5-7 5zM142 29l5-3 5 3-5 3z"/></g></defs>
+  <use href="#wire"/><use href="#wire" transform="translate(468) scale(-1 1)"/>
+  <g transform="translate(234 50)">${compass}</g></svg>`;
 function title(){
   land='overture';fade();sound.set('tide');const rec=saved();
   show('title',`<div class="titleShade"></div><section class="title">
     ${crest}<h1>硅海回声</h1><div class="english">ECHOES OF SILICON</div>
     <div class="chapter"><i></i>序 章　·　雾 中 归 航<i></i></div>
     <nav>${btn('new','<span>开始旅程</span>')}${btn('load','<span>继续旅程</span>','',!rec&&!saved('manual'))}${btn('settings','<span>游戏设置</span>')}${btn('drills','<span>战斗演练</span>')}</nav>
-    </section><aside class="tips">${keycap('↑')} ${keycap('↓')} 选择　 ${keycap('Enter')} 确认</aside><small class="version">HD-2D　/　3.6.2</small>`,
+    </section><aside class="tips">${keycap('↑')} ${keycap('↓')} 选择　 ${keycap('Enter')} 确认</aside><small class="version">HD-2D　/　3.8.0</small>`,
     {new:()=>rec?confirmBox('开始新的旅程','新旅程将覆盖自动存档，手动存档会保留。',startGame,title):startGame(),load:()=>loadMenu(title),settings:()=>settings(title),drills:drillsMenu},null,rec?1:0);
 }
 function confirmBox(label,text,yes,no){
@@ -138,7 +161,12 @@ function settings(done,idx=0){
     const n=items[i][0],v=opts[n]; opts[n]=typeof v==='number'?clamp(v+d*10,0,100):!v;
     if(i<2)opts.mute=false;pref();settings(done,i);
   };
-  const html=items.map(([k,t],i)=>btn(i,`<span>${t}</span><strong>‹　${i<2?opts[k]+' %':opts[k]?'开启':'关闭'}　›</strong>`,'setting')).join('');
+  const glyphs=['music','sound','wave','pennant','focus','sparkle'];
+  const html=items.map(([k,t],i)=>{
+    const meter=i<2?`<i class="volume"><i style="width:${opts[k]}%"></i></i>${opts[k]}%`:
+      `<i class="toggle ${opts[k]?'on':''}"></i>${opts[k]?'开启':'关闭'}`;
+    return btn(i,`<span>${icon(glyphs[i])}${t}</span><strong>${meter}</strong>`,'setting')
+  }).join('');
   show('settings',frame('游戏设置',html+`<p class="note">左右键或点击选项两侧调整　·　设置会自动保存</p>`+btn('back','返回','wide'),'compact'),
     {0:()=>change(0,1),1:()=>change(1,1),2:()=>change(2,1),3:()=>change(3,1),4:()=>change(4,1),5:()=>change(5,1),less:()=>change(selection,-1),back:done},done,idx);
 }

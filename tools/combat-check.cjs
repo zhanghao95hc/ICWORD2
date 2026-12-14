@@ -19,7 +19,7 @@ fs.mkdirSync(dir,{recursive:true});
     await page.waitForTimeout(240)
   }
   const state=()=>page.evaluate(()=>({
-    life:b.foes.map(f=>f.life),shield:b.foes.map(f=>f.shield),weak:b.foes.map(f=>f.weak),stun:b.foes.map(f=>f.stun),
+    life:b.foes.map(f=>f.life),shield:b.foes.map(f=>f.shield),weak:b.foes.map(f=>faultOf(f).weak),stun:b.foes.map(f=>f.stun),
     hp:b.members.map(u=>u.hp),bp:b.members.map(m=>m.bp),used:b.members.map(m=>m.used),
     gated:b.foes.map(f=>f.gated),turn:b.turn,target:b.target,active:b.active,wall:b.wall,mode,tonic:b.tonic
   }));
@@ -70,12 +70,12 @@ fs.mkdirSync(dir,{recursive:true});
     assert.deepEqual(reply.hp,[75,118,97]);
     await setup(2);
     const spectrum=await play('wave');
-    assert.deepEqual(spectrum.shield,[5,1,3]);assert.equal(spectrum.bp[0],2);
+    assert.deepEqual(spectrum.shield,[5,2,3]);assert.equal(spectrum.bp[0],2);
     await page.keyboard.press('3');const fanout=await play('wave');
-    assert.deepEqual(fanout.shield,[5,1,1]);
-    assert.deepEqual(fanout.life,[393,52,39]);
+    assert.deepEqual(fanout.shield,[5,2,1]);
+    assert.deepEqual(fanout.life,[393,58,39]);
     const clamp=await play('wave');
-    assert.deepEqual(clamp.hp,[81,122,90]);assert.ok(clamp.stun[1]);
+    assert.deepEqual(clamp.hp,[81,112,90]);assert.deepEqual(clamp.shield,[4,2,1]);assert.ok(!clamp.stun[1]);
     await setup(2);await click('unit2');await click('link');await shot('duos');
     await page.keyboard.press('Escape');assert.deepEqual((await state()).bp,[3,3,3]);
     await click('link');const combo=await play('interleave');

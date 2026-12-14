@@ -73,6 +73,7 @@ function talk(lines,done=()=>toMap()){
     }
     lineBox.textContent=text;
     if(opts.motion)lineBox.animate([{opacity:.35,translate:'0 3px'},{opacity:1,translate:'0 0'}],{duration:137,easing:'ease-out'});
+    ui.querySelector('.textbox').style.setProperty('--progress',((i+1)/lines.length*100)+'%');
     ui.querySelector('.next').innerHTML=`${i+1} / ${lines.length}　　${keycap('E')} ${i===lines.length-1?'确认':'继续'}　<span>◆</span>`;
     last=who;
   }
@@ -88,12 +89,17 @@ function travel(dest,u,v){
 function toMap(arrive=false){
   land=s.map;sound.set(['pass','spire','vault'].includes(land)?'mist':'tide');
   if(arrive){resetCamera();entering=now;fade()}
-  const g=goal();
-  show('map',`<div class="mapHeader"><div class="place">${icon('loc')}${names[s.map]}<span>${s.map==='vault'?'Ⅰ · B1':roman[routes.indexOf(s.map)]||'Ⅰ'}</span><em id="area"></em></div>
-  <div class="quest">${icon('star')} ${g.tip}</div></div>
+  const g=goal(),ids=membersAt(s.stage);
+  const leaders=ids.length>1?`<nav class="leaders" aria-label="切换领队">${ids.map((id,i)=>
+    `<button data-id="lead${i}" tabindex="-1" aria-label="由${specialists[id].name}领队" aria-pressed="${id===(s.leader||'lu')}" title="${specialists[id].job}">
+      <span class="cameo" data-photo="${id}"></span>${keycap(i+1)}<b>${specialists[id].name}</b></button>`).join('')}</nav>`:'';
+  show('map',`<div class="mapHeader"><svg class="windrose" viewBox="-48 -48 96 96" aria-hidden="true">${compass}</svg><div class="place">${names[s.map]}<span>${s.map==='vault'?'Ⅰ · B1':roman[routes.indexOf(s.map)]||'Ⅰ'}</span><em id="area"></em></div>
+  <div class="quest">${icon('pennant')} ${g.tip}</div></div>
   <div class="mapControls"><span>${icon('coin')} ${s.coins}</span><button id="chart">${icon('chart')} 地图　${keycap('Tab')}</button><button id="log">${icon('book')} 旅程手记　${keycap('J')}</button></div>
   <div id="markers"></div><div id="near"></div>
-  <aside class="tips mapTips">${s.stage>=2?keycap(s.stage===2?'1 – 2':'1 – 3')+' 换领队　':''}${keycap('W A S D')} 移动　${keycap('Shift')} 奔跑　${keycap('E')} 互动　${keycap('Esc')} 菜单</aside>`,{},()=>journal());
+  ${leaders}<aside class="tips mapTips">${keycap('W A S D')} 移动　${keycap('Shift')} 奔跑　${keycap('E')} 互动　${keycap('Esc')} 菜单</aside>`,
+    Object.fromEntries(ids.map((id,i)=>['lead'+i,()=>chooseLeader(i)])),()=>journal());
+  fillPhotos();
   $('log').onclick=()=>journal();
   $('chart').onclick=chart;populate();
 }
@@ -161,7 +167,7 @@ function interact(id){
     case 'owl':talk([['owl','嘀、嘀、嘀……嘀。'],['lu','你在学三短一长的船钟？发条都快散了。跟我回港，去找你的小主人。']],()=>{s.side=2;update(s.stage,'带阿刻回潮汐港找小葵')});break;
     case 'merchant':shop();break;
     case 'captain':
-      if(!s.stage)talk([['captain','三短一长，是归潮号。我的女儿头一回当领航员，我闭着眼也认得她那急脾气。'],['captain','可塔上说收到的是一千赫兹的退潮信号。她发的明明是三千！'],['lu','收音匣的线圈上粘了只噪灵。让我把探针接进它的信号域。'],['lu','先用「差分消噪」击破它的护盾，等它失衡，再开「增幅」反击。']],()=>update(1,'解锁信号域 · 点击电光水母迎战'));
+      if(!s.stage)talk([['captain','三短一长，是归潮号。我的女儿头一回当领航员，我闭着眼也认得她那急脾气。'],['captain','可塔上说收到的是一千赫兹的退潮信号。她发的明明是三千！'],['lu','收音匣的线圈上粘了只噪灵。让我把探针接进它的信号域。'],['lu','原来共模噪声长成了水母，失配的电容变成了蟹钳。按 R 分析故障，选带金角标的技能破盾。']],()=>update(1,'解锁信号域 · 点击电光水母迎战'));
       else talk([['captain',s.stage>=7?'岸上所有的灯都给你留着。':'三千赫兹。记住，别让退潮的回声骗了你。']]);break;
     case 'jelly':case 'bug':fight(id==='jelly'?0:1);break;
     case 'vault':
@@ -185,7 +191,7 @@ function interact(id){
       if(s.stage<7)return toast(s.stage<6?'三座晶柱还没全部接通':'赤甲虫封住了塔门');
       travel('spire',-6.72,2.71);break;
     case 'qi':
-      if(s.stage===2)talk([['qi','陆汐，你来了！泵站的电压已经稳了，可采样时钟还锁在每秒四千次。'],['lu','难怪。三千赫兹的信号，按这个速度取样，看起来就像一千赫兹。是混叠。'],['qi','留给采样电路的预算只有九毫瓦。你来选采样率，我来稳住时钟。'],['lu','好。先去左边的示波器，再到中央芯片台校准。这次一起上塔。'],['qi','我带上校时表。遇到数字弱点就交给我。强攻快到时，我还能用时钟门控让对方停一拍。']],()=>update(3,'祁砚加入队伍 · 解锁时钟同步'));
+      if(s.stage===2)talk([['qi','陆汐，你来了！泵站的电压已经稳了，可采样时钟还锁在每秒四千次。'],['lu','难怪。三千赫兹的信号，按这个速度取样，看起来就像一千赫兹。是混叠。'],['qi','留给采样电路的预算只有九毫瓦。你来选采样率，我来稳住时钟。'],['lu','好。先去左边的示波器，再到中央芯片台校准。这次一起上塔。'],['qi','我带上校时表。前端的状态机、后端的时序路径都交给我。它们要强攻，我就让时钟停一拍。']],()=>update(3,'祁砚加入队伍 · 解锁时钟同步'));
       else talk([['qi',s.stage<5?'采样率要严格高于信号最高频率的两倍。再看看电池预算。':'栈桥晶柱的相位次序是初相、中相、末相。点错了也不会烧掉，放心。']]);break;
     case 'scope':
       if(s.stage===3)sample();
@@ -224,20 +230,31 @@ function shop(idx=0){
 function journal(idx=0){
   const g=goal();const side=['去港口问问小葵','在鸣泉栈桥寻找阿刻','把阿刻带回小葵身边','已完成 · 初始增幅 +1'][s.side];
   const entries=['三千赫兹是归航的钟声。','噪灵的护盾会被弱点击穿。','采样不足会产生混叠。','新时钟锁定在 8 kS/s。','四位逐次逼近结果为 1010。','三相晶柱重新开始供电。','栈桥已畅通。','灯塔已找回真正的船钟。'];
+  const ids=membersAt(s.stage);
+  const party=ids.map(id=>{
+    const role=specialists[id];
+    return `<div class="traveler" style="--tone:${role.color}"><span class="cameo" data-photo="${id}"></span>
+      <div>${role.name}${id===(s.leader||'lu')?icon('star'):''}<small>${role.job}</small></div></div>`;
+  }).join('');
+  const links=[['go','sail','继续探索'],['crew','team','同行队员'],['save','save','保存进度'],['load','load','读取存档'],['help','book','操作说明'],['settings','tune','游戏设置'],['quit','exit','返回标题']];
+  const memo=s.stage===2&&s.pump===1?'启动电流 4 mA · 持续 2 ms · 允许压降 50 mV':reserveText()||entries[s.stage-1]||'一封来自灯塔的委托。';
   show('journal',frame('旅程手记',`<div class="journal"><article>
-    <h3>${icon('star')} ${g.title}</h3><p>${g.objective}</p>
-    <h3>停摆的报时鸮</h3><p>${side}　·　旧图纸 ${['clock','customs'].filter(k=>s.finds.includes(k)).length}/2</p>
-    <h3>陆汐　<span>混合信号电路设计师</span></h3>
-    <p>${s.stage>=3?'辛岚 · 电源管理　／　祁砚 · 数字时序':s.stage>=2?'辛岚　·　电源管理':'独自旅行'}<br>${s.upgrade?'镀金探针　攻击 +5':'标准探针'}　 /　${s.seals.length===4?'星砂护符　耐久 +25':'晶砂采集 '+s.seals.length+' / 4'}<br>修复液 × ${s.tonic}　　 晶砂 × ${s.coins}　　 ${clock(s.elapsed)}</p>
-    <p class="note">${s.stage===2&&s.pump===1?'启动电流 4 mA · 持续 2 ms · 允许压降 50 mV':reserveText()||entries[s.stage-1]||'一封来自灯塔的委托。'}</p></article>
-    <nav>${btn('go','继续探索')}${btn('crew','同行队员')}${btn('save','保存进度')}${btn('load','读取存档')}${btn('help','操作说明')}${btn('settings','游戏设置')}${btn('quit','返回标题')}</nav></div>`,'large'),
+    <div class="mission"><h3><span>${icon('pennant')} 主线</span>${g.title}</h3><p>${g.objective}</p></div>
+    <div class="mission side"><h3><span>${icon('star')} 支线</span>停摆的报时鸮</h3><p>${side}　·　旧图纸 ${['clock','customs'].filter(k=>s.finds.includes(k)).length}/2</p></div>
+    <div class="travelers">${party}${ids.length===1?'<small>独自旅行</small>':''}</div>
+    <div class="gear">${icon('chip')} ${s.upgrade?'镀金探针　攻击 +5':'标准探针'}<span>${s.seals.length===4?'星砂护符　耐久 +25':'晶砂采集 '+s.seals.length+' / 4'}</span>
+      <i>${[0,1,2,3].map(i=>`<i class="gem ${i<s.seals.length?'lit':''}"></i>`).join('')}</i></div>
+    <div class="pouch"><span>${icon('bottle')} 修复液 × ${s.tonic}</span><span>${icon('coin')} 晶砂 × ${s.coins}</span><span>${icon('clock')} ${clock(s.elapsed)}</span></div>
+    <p class="note">${icon('book')} ${memo}</p></article>
+    <nav>${links.map(([id,ic,t])=>btn(id,icon(ic)+t)).join('')}</nav></div>`,'large ledger'),
     {go:()=>toMap(),crew:crewPanel,save:()=>{if(save('manual')){sound.play('save');toast('手动存档已保存')}},
      load:()=>loadMenu(()=>journal(3)),help:helpMenu,settings:()=>settings(()=>journal(5)),quit:()=>{save();title()}},()=>toMap(),idx);
+  fillPhotos();
 }
 function helpMenu(){
   show('help',frame('操作说明',`<p>方向键或 WASD 移动，按住 Shift 奔跑。也能点击地面行走，点击人物、装置或标记会自动靠近并互动。</p>
   <p>按 E、空格或 Enter 确认。用方向键选指令，Esc 返回。按 Tab 查看地图并选择目的地，J 打开手记，M 切换声音，F 切换全屏。</p>
-  <p>金色菱形指向当前目标。每次推进故事都会自动保存。战斗中每人每轮行动一次。点头像或按 1 至 3 选择待命队员。探索时用同样的按键更换领队，详见「同行队员」。</p>`+btn('ok','返回手记','wide')),{ok:()=>journal(4)},()=>journal(4));
+  <p>金色菱形指向当前目标。每次推进故事都会自动保存。战斗中按 R 分析故障，命中任一弱点即可削盾。点头像或按 1 至 3 选择待命队员。探索时用同样的按键更换领队，详见「同行队员」。</p>`+btn('ok','返回手记','wide')),{ok:()=>journal(4)},()=>journal(4));
 }
 function finale(){
   show('choice',frame('灯火归处',`<p>辛岚的女儿终于回了话。雾里还有七艘船，谁来给它们领路？</p>`+btn('open','公开芯片图纸，让每座小岛都点起灯','wide')+btn('sail','带上样片，和辛岚一起出海领航','wide')+btn('wait','再逛逛，稍后决定','wide')),{open:()=>ending(true),sail:()=>ending(false),wait:()=>toMap()},()=>toMap());

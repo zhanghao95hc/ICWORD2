@@ -59,7 +59,8 @@ const out=direct?'output/playwright/direct/':'output/playwright/';fs.mkdirSync(o
       if(msg.includes('破盾')){
         const points=await page.locator('.member.active .lit').count();for(let n=0;n<points;n++)await click('boost');
       }
-      await turn(msg.includes('数字')?'d':'a');
+      const counter=page.locator('.commands .effective:enabled').first();
+      await turn(await counter.count()?await counter.getAttribute('data-id'):'a');
     }
     await wait('won');await click('continue');await dialog();
   }

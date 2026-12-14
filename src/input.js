@@ -11,6 +11,9 @@ document.addEventListener('keydown',ev=>{
   if(['map','battle'].includes(mode)&&['1','2','3'].includes(k)){
     ev.preventDefault();if(!locked&&!ev.repeat)(mode==='map'?chooseLeader:selectUnit)(+k-1);return
   }
+  if(k==='r'&&(mode==='battle'||mode==='report')){
+    ev.preventDefault();if(!locked&&!ev.repeat)(mode==='report'?back:faultReport)();return
+  }
   if(mode==='battle'&&['q','e','tab'].includes(k)){
     ev.preventDefault();if(!locked&&!ev.repeat)cycleFoe(k==='q'||ev.shiftKey?-1:1);return
   }
@@ -72,7 +75,7 @@ $('game').addEventListener('click',ev=>{
     if(button.dataset.point&&mode==='map'){journeyTo(sites.find(p=>p.id===button.dataset.point));return}
     if(mode==='settings'&&button.classList.contains('setting')&&ev.detail>0){
       const rect=button.getBoundingClientRect();select(+button.dataset.id,true);
-      if(ev.clientX<rect.x+rect.width*.77)return activate('less');
+      if(ev.clientX<rect.x+rect.width*.75)return activate('less');
     }
     return activate(button.dataset.id);
   }

@@ -1,25 +1,46 @@
 "use strict";
-// Membership follows story milestones so an earlier save acquires the right party.
+// A squad member has three boostable moves, a specialist attack, a wave and a signature.
 const specialists={
-  lu:{name:'陆汐',face:'luFace',job:'混合信号设计',color:'#77f7ec',power:[15,12],
-    moves:[['bridge','差分消噪','模拟 · 削盾 1'],['sar','逐次逼近','数字 · 标定目标'],['sync','时钟同步','必削 2 · 自护 · 耗 2']],
-    note:'差分消噪擅长打击模拟弱点。逐次逼近标定目标，下一位队友的首击额外造成 8 点伤害。与祁砚同步能跨弱点削盾两次，并使自己本轮减伤 80%。'},
-  captain:{name:'辛岚',face:'captainFace',job:'电源管理',color:'#8ef3ac',power:[11,11],
-    moves:[['pump','电荷泵','模拟 · 救急 +8'],['switch','开关阵列','数字 · 馈能 1'],['supply','稳压母线','全队治疗与减伤 · 耗 2']],
-    note:'电荷泵为耐久比例最低的在场队员恢复 8 点。开关阵列给增幅最少的另一位队员 1 点增幅。稳压母线让在场队友各恢复 18 点，本轮全队减伤 50%。'},
-  qi:{name:'祁砚',face:'qiFace',job:'数字时序',color:'#ffd784',power:[12,16],
-    moves:[['phase','锁相环','模拟 · 敌攻 −6'],['edge','边沿捕获','数字 · 强攻'],['gate','时钟门控','停钟单体 · 耗 2']],
-    note:'锁相环使敌人本轮每次伤害降低 6 点。边沿捕获擅长打击数字弱点。时钟门控使选中的敌人本轮无法行动，不能在破盾期间使用。'}
+  lu:{name:'陆汐',face:'luFace',job:'混合信号设计',mastery:['analog','adc','verify'],color:'#77f7ec',
+    moves:[
+      {tech:'bridge',name:'差分消噪',field:'analog',power:15,desc:'单体'},
+      {tech:'sar',name:'逐次逼近',field:'adc',power:12,desc:'标定'},
+      {tech:'assertion',name:'断言追踪',field:'verify',power:13,desc:'克制减攻'},
+      {tech:'centroid',name:'共心校正',field:'layout',power:18,cost:1,pierce:2,desc:'自护'},
+    ],
+    signature:{cost:2,tech:'sync',name:'时钟同步',desc:'必削 2 · 自护 · 耗 2',universal:true,power:15,hits:2},
+    note:'主修模拟与数据转换。逐次逼近标定敌人，队友首击多造成 8 点伤害。断言追踪克制时敌攻 −9。共心校正削盾两层并防护自身。祁砚在场时可用时钟同步。'},
+  captain:{name:'辛岚',face:'captainFace',job:'电源与版图',mastery:['power','layout'],color:'#8ef3ac',
+    moves:[
+      {tech:'pump',name:'电荷泵',field:'power',power:11,desc:'救急 +8'},
+      {tech:'switch',name:'开关阵列',field:'layout',power:11,desc:'馈能 1'},
+      {tech:'route',name:'屏蔽布线',field:'backend',power:13,desc:'克制护援'},
+      {tech:'zero',name:'斩波校零',field:'analog',power:16,cost:1,pierce:2,desc:'救急'},
+    ],
+    signature:{cost:2,tech:'supply',name:'稳压母线',desc:'群疗减伤 · 耗 2'},
+    note:'主修电源与版图。电荷泵和斩波校零救急 8 / 14 点。开关阵列给队友补 1 点增幅。屏蔽布线克制时保护耐久比例最低的队员。稳压母线群疗并减伤。'},
+  qi:{name:'祁砚',face:'qiFace',job:'逻辑与时序',mastery:['rtl','backend','clock'],color:'#ffd784',
+    moves:[
+      {tech:'phase',name:'锁相环',field:'clock',power:12,desc:'敌攻 −6'},
+      {tech:'edge',name:'边沿捕获',field:'backend',power:16,desc:'强攻'},
+      {tech:'fsm',name:'状态重编码',field:'rtl',power:14,desc:'克制 +5'},
+      {tech:'proof',name:'形式验证',field:'verify',power:18,cost:1,pierce:2,desc:'返能'},
+    ],
+    signature:{cost:2,tech:'gate',name:'时钟门控',desc:'停钟单体 · 耗 2'},
+    note:'主修时钟和数字前后端。锁相环降低敌攻，状态重编码克制时每击追加 5 点伤害。形式验证破盾返还 1 点增幅。时钟门控可中断单体敌人的本轮行动。'}
 };
 const waves={
-  lu:{name:'频谱扫描',tech:'spectrum',all:true,element:0,power:14,desc:'全体模拟 · 标定'},
-  captain:{name:'浪涌钳位',tech:'clamp',all:true,element:0,power:12,desc:'全体模拟 · 敌攻 −6'},
-  qi:{name:'时钟扇出',tech:'fanout',all:true,element:1,power:14,pierce:2,desc:'全体数字 · 削盾 2'}
+  lu:{name:'频谱扫描',tech:'spectrum',all:true,field:'analog',power:14,cost:1,desc:'标定'},
+  captain:{name:'浪涌钳位',tech:'clamp',all:true,field:'power',power:12,cost:1,desc:'减攻'},
+  qi:{name:'时钟扇出',tech:'fanout',all:true,field:'clock',power:14,cost:1,pierce:2,desc:'削盾 2'}
 };
+function commandOrder(id){
+  return [...specialists[id].moves.map(move=>move.tech),waves[id].tech,'boost','guard','heal','link',specialists[id].signature.tech]
+}
 const pairs=[
-  {ids:['lu','captain'],name:'斩波稳零',tech:'chop',all:true,element:2,power:15,hits:2,desc:'全体两击 · 全队恢复 14'},
-  {ids:['lu','qi'],name:'交织采样',tech:'interleave',element:2,power:18,hits:4,desc:'单体四击 · 必削盾'},
-  {ids:['captain','qi'],name:'多相降压',tech:'buck',all:true,element:2,power:26,pierce:2,desc:'全体削盾 2 · 全队减伤 50%'}
+  {ids:['lu','captain'],name:'斩波稳零',tech:'chop',all:true,universal:true,cost:1,power:15,hits:2,desc:'全体两击 · 全队恢复 14'},
+  {ids:['lu','qi'],name:'交织采样',tech:'interleave',universal:true,cost:1,power:18,hits:4,desc:'单体四击 · 必削盾'},
+  {ids:['captain','qi'],name:'多相降压',tech:'buck',all:true,universal:true,cost:1,power:26,pierce:2,desc:'全体削盾 2 · 全队减伤 50%'}
 ];
 function partnerFor(link){
   const who=currentUnit().id;
@@ -36,6 +57,7 @@ function chooseLeader(i){
   const id=membersAt(s.stage)[i];
   if(!id||locked)return;
   s.leader=id;
+  ui.querySelectorAll('.leaders button').forEach((button,j)=>button.setAttribute('aria-pressed',j===i));
   sound.play('nav');
   if(mode==='crew')toMap();
   toast(specialists[id].name+'领队　·　'+specialists[id].job)
@@ -45,12 +67,12 @@ function crewPanel(){
   const card=(id,i)=>{
     const spec=specialists[id];
     return `<article style="--tone:${spec.color}"><div class="memberPhoto" data-photo="${id}"></div>
-      <h3>${spec.name}</h3><small>${spec.job}</small><p>${spec.note}</p>
+      <h3>${spec.name}</h3><small>专精　${spec.mastery.map(key=>fields[key].short).join(' · ')}</small><p>${spec.note}</p>
       ${btn('lead'+i,(s.leader||'lu')===id?'正在领队':'由'+spec.name+'领队','lead',id===(s.leader||'lu'))}</article>`
   };
   show('crew',frame('同行队员　·　'+ids.length+' / 3',
     `<div class="roster">${ids.map(card).join('')}</div>
-    <p class="orders">Q / E 选敌，1 至 3 选队员。群攻消耗 1 点增幅。两位待命队员可各花 1 点增幅与一次行动发动联携，无视弱点削盾。</p>`+
+    <p class="orders">专精技能击破护盾返还 1 点增幅，每次行动最多返还一次。按 R 查看故障，选择队员可预选克制技能。</p>`+
     btn('back','返回手记','wide'),'large crewPanel'),{back:()=>journal(1),lead0:()=>chooseLeader(0),lead1:()=>chooseLeader(1),lead2:()=>chooseLeader(2)},()=>journal(1));
   fillPhotos()
 }
@@ -58,6 +80,38 @@ function fillPhotos(){
   for(const box of ui.querySelectorAll('[data-photo]')){
     const photo=img[specialists[box.dataset.photo].face].cloneNode();photo.alt='';box.append(photo)
   }
+}
+// Share recovery amounts and targeting with the combat resolution code.
+const healing={tonic:65,zero:14,supply:18,chop:14,pump:8};
+const lowestHealth=()=>present().sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
+function previewCommand(button){
+  const id=button?.dataset.id||'';
+  const all=id==='wave'||pairs.some(p=>p.tech===id&&p.all);
+  const care=id==='heal'&&b.members.length===1?'care0':id;
+  const scope=all?'all':id==='supply'?'party':care.startsWith('care')?care:'';
+  ui.dataset.scope=scope;
+  const pump=(id==='a'||id==='zero')&&currentUnit().id==='captain'?lowestHealth():null;
+  const signal=button?.dataset.field;
+  ui.querySelector('.skillDetail').textContent=button?.dataset.detail||'';
+  ui.querySelectorAll('.foeCard').forEach((node,j)=>{
+    const f=b.foes[j];
+    const matched=signal&&f.life&&!f.stun&&(all||chosen()===f)&&faultOf(f).weak.includes(signal);
+    node.classList.toggle('matched',!!matched);
+    node.querySelectorAll('.fieldTag').forEach((tag,i)=>tag.classList.toggle('highlight',!!matched&&faultOf(f).weak[i]===signal))
+  });
+  ui.querySelectorAll('.member').forEach((node,i)=>{
+    const m=b.members[i];
+    const amount=scope==='care'+i?healing.tonic:m===pump?(id==='zero'?healing.zero:healing.pump):
+      m.hp&&(id==='supply'||id==='chop')?healing[id]:0;
+    const gain=Math.min(m.max-m.hp,amount);
+    if(gain){
+      node.dataset.gain='+'+gain;
+      node.style.setProperty('--recovered',(m.hp+gain)/m.max*100+'%');
+    }else{
+      delete node.dataset.gain;
+      node.style.removeProperty('--recovered');
+    }
+  })
 }
 function battleMenu(idx=0){
   const unit=currentUnit(),spec=specialists[unit.id],target=chosen(),wave=waves[unit.id];
@@ -71,32 +125,47 @@ function battleMenu(idx=0){
       <div class="points">${[0,1,2].map(i=>`<i class="gem ${on&&i<b.boost?'spending':i<m.bp?'lit':''}"></i>`).join('')}${expected?'<strong>受袭 −'+expected+'</strong>':''}</div>`;
     return `<button class="member ${on?'active':''} ${m.used?'spent':''} ${!m.hp?'down':''}" style="--tone:${role.color}" data-id="unit${j}" aria-label="${role.name} ${flag}" ${m.used||!m.hp||on||b.choosing?'disabled':''}><div data-photo="${m.id}"></div>${bars}</button>`
   }).join('');
-  const skill=spec.moves[2],requires=unit.id==='lu'&&!b.members.some(m=>m.id==='qi'&&m.hp),limit=unit.id==='qi'&&target.stun;
+  const skill=spec.signature,requires=unit.id==='lu'&&!b.members.some(m=>m.id==='qi'&&m.hp),limit=unit.id==='qi'&&target.stun;
   const unavailable=!links.length?'缺少队友':!unit.bp?'增幅不足':links.some(canLink)?'双人 · 各耗 1':'需队友待命蓄能';
-  let kit=move('a','wave',...spec.moves[0].slice(1))+move('d','pulse',...spec.moves[1].slice(1))+
-    move('wave','array',wave.name,wave.desc+' · 耗 1',unit.bp<1||b.boost>0)+
-    move(skill[0],'chip',skill[1],requires?'需要祁砚在场':limit?'目标已中断':skill[2],requires||limit||unit.bp<2||b.boost>0)+
-    move('boost','burst','增幅 ×'+(1+b.boost),b.boost===unit.bp?'再次点击归零':'追加一次攻击',!unit.bp)+
+  const attack=(action,m)=>{
+    const field=fields[m.field],cost=m.cost||0;
+    const hits=liveFoes().filter(f=>(m.all||f===target)&&!f.stun&&matchesFault(f,m));
+    const disabled=cost&&(unit.bp<cost||b.boost>0);
+    const desc=disabled&&b.boost?'先取消增幅':field.short+' · '+(m.all?'全体':m.desc)+(cost?' · 1点':'');
+    const mastery=spec.mastery.includes(m.field);
+    const effect=m.all?'全体 · '+m.desc:m.desc;
+    const detail=field.name+(mastery?' ★':'')+'　'+(hits.length?
+      (m.all?'克制 '+hits.length+' 体':'克制')+' · 削盾 '+(m.pierce||1)*(cost?1:1+b.boost)+(mastery||m.tech==='proof'?' · 击破返能':''):
+      !m.all&&target.stun?'破盾中 · 伤害翻倍':'未克制 · 无法削盾');
+    return `<button data-id="${action}" data-field="${m.field}" data-detail="${detail}" class="skill ${hits.length?'effective':''}" style="--sigil:${field.color}"
+      title="${field.name} · ${effect} · 每击克制削盾 ${m.pierce||1}${hits.length?' · 克制 '+hits.map(f=>f.name).join('、'):''}" ${disabled?'disabled':''}>
+      ${icon(m.all?'array':field.glyph)}<span>${m.name}<small>${desc}</small></span></button>`
+  };
+  const [a,d,third,finisher]=spec.moves;
+  let kit=attack('a',a)+attack('d',d)+attack(third.tech,third)+attack(finisher.tech,finisher)+attack('wave',wave)+
+    move('boost','burst','增幅 ×'+(1+b.boost),b.boost===unit.bp?'再次点击归零':'前三招追加攻击',!unit.bp)+
     move('guard','shield','防护','减伤 80% · 蓄 2')+
-    move('heal','bottle','修复液 ×'+b.tonic,'恢复 65 · 可复苏',!b.tonic||!b.members.some(m=>m.hp<m.max))+
-    move('link','duo','联携技',unavailable,!links.some(canLink));
+    move('heal','bottle','修复液 ×'+b.tonic,'恢复 '+healing.tonic+' · 可复苏',!b.tonic||!b.members.some(m=>m.hp<m.max))+
+    move('link','duo','联携技',unavailable,!links.some(canLink))+
+    move(skill.tech,'chip',skill.name,requires?'需要祁砚在场':limit?'目标已中断':skill.desc,requires||limit||unit.bp<2||b.boost>0);
   const cancel=move('cancel','back','取消','返回指令');
   const linking=b.choosing==='link';
   if(linking)kit=links.map(l=>{
     const m=partnerFor(l),why=!m.hp?'倒下':m.used?'本轮已动':!m.bp?'增幅不足':'';
     return move(l.tech,'duo',l.name+' · '+specialists[m.id].name,why||l.desc,!canLink(l))
   }).join('')+cancel;
-  else if(b.choosing)kit=b.members.map((m,i)=>move('care'+i,'bottle',specialists[m.id].name,(m.hp?'恢复 ':'复苏至 ')+Math.min(65,m.max-m.hp),m.hp>=m.max)).join('')+cancel;
-  const controls={a:()=>strike(0),d:()=>strike(1),[skill[0]]:()=>strike(2),guard:()=>strike(3),
-    wave:()=>strike(5),link:()=>{b.choosing='link';battleMenu()},
-    boost:()=>{b.boost=(b.boost+1)%(unit.bp+1);battleMenu(4)},
-    heal:()=>{if(b.members.length===1)return strike(4,0);b.choosing='heal';battleMenu()},
-    cancel:()=>{b.choosing=false;battleMenu(linking?7:6)},retreat};
+  else if(b.choosing)kit=b.members.map((m,i)=>move('care'+i,'bottle',specialists[m.id].name,(m.hp?'恢复 ':'复苏至 ')+Math.min(healing.tonic,m.max-m.hp),m.hp>=m.max)).join('')+cancel;
+  const controls={a:()=>strike(a),d:()=>strike(d),[third.tech]:()=>strike(third),[finisher.tech]:()=>strike(finisher),
+    [skill.tech]:()=>strike(skill),guard:()=>strike({tech:'guard'}),scan:faultReport,
+    wave:()=>strike(wave),link:()=>{b.choosing='link';battleMenu()},
+    boost:()=>{b.boost=(b.boost+1)%(unit.bp+1);battleMenu(commandOrder(unit.id).indexOf('boost'))},
+    heal:()=>{if(b.members.length===1)return strike({tech:'heal'},0);b.choosing='heal';battleMenu()},
+    cancel:()=>{b.choosing=false;battleMenu(commandOrder(unit.id).indexOf(linking?'link':'heal'))},retreat};
   b.members.forEach((m,i)=>{
     controls['unit'+i]=()=>selectUnit(i);
-    controls['care'+i]=()=>{if(b.choosing&&m.hp<m.max){b.choosing=false;strike(4,i)}}
+    controls['care'+i]=()=>{if(b.choosing&&m.hp<m.max){b.choosing=false;strike({tech:'heal'},i)}}
   });
-  for(const link of links)controls[link.tech]=()=>strike(6,b.active,link);
+  for(const link of links)controls[link.tech]=()=>strike(link);
   const row=b.foes.map((f,i)=>{
     controls['mark'+i]=controls['foe'+i]=()=>selectFoe(i);
     return `<button class="foeCard ${f===target?'aimed':''}" data-id="foe${i}" aria-pressed="${f===target}" ${!f.life||b.choosing==='heal'?'disabled':''}>${foeInfo(f)}</button>`
@@ -104,13 +173,14 @@ function battleMenu(idx=0){
   const markers=liveFoes().map(f=>`<button data-id="mark${f.slot}" class="pickFoe ${f===target?'aimed':''}" tabindex="-1" aria-label="锁定${f.name}" ${b.choosing==='heal'?'disabled':''}><i>${'ABC'[f.slot]}</i></button>`).join('');
   const hints=[target.mark?'已标定 +8':'',b.wall?'稳压 50%':'',b.rescue?'西堤稳压':''].filter(Boolean);
   show('battle',`<div class="battleShade"></div>
-    <div class="turn">${b.drill?'演练':'回合'}　${String(b.turn).padStart(2,'0')}</div>
+    <div class="turn"><span>${b.drill?'演练':'回合'}</span><b>${String(b.turn).padStart(2,'0')}</b></div>
+    ${b.choosing?'':btn('scan',icon('focus')+' 故障分析 '+keycap('R'),'scanButton')}
     <div class="enemyRow">${row}</div><div class="targets">${markers}</div>
     <div class="party">${roster}</div>
     <div class="commands ${b.choosing?'subMenu':''}">${kit}</div>
-    <div class="combatLog"><div style="color:${spec.color}">${icon('star')}　${spec.name}<small>${spec.job}　·　增幅 ${unit.bp}</small></div>
+    <div class="combatLog" style="--tone:${spec.color}"><div style="color:var(--tone)">${icon('star')}　${spec.name}<small>${spec.job}　·　增幅 ${unit.bp}</small></div>
     <p>${linking?'两人各用 1 点增幅与一次行动。联携无视弱点削盾。':b.choosing?'为谁使用修复液？倒下的同伴可被唤醒。':b.msg}</p>
-    <small>${'Q / E　'+target.name+(hints.length?'　'+hints.join('　'):'')}</small>${btn('retreat','撤离　Esc','retreat')}</div>`,
+    <div class="skillDetail"></div><small><span class="lockedTarget">${b.choosing==='heal'?'选择治疗对象':keycap('Q')+' '+keycap('E')+'　'+target.name}</span><span class="allTargets">${icon('array')} 敌方全体</span><span class="allAllies">${icon('team')} 我方全体</span>${hints.length?'　'+hints.join('　'):''}</small>${btn('retreat','撤离　Esc','retreat')}</div>`,
     controls,b.choosing?controls.cancel:retreat,0);
   // Put selectable commands first in keyboard order, independently of party size.
   ui.prepend(ui.querySelector('.commands'));fillPhotos();
@@ -147,9 +217,9 @@ function foeInfo(f){
   const targets=threatened(f);
   const name=targets.length>1?'全队':targets.length?specialists[targets[0].id].name:'';
   const info=f.life<=0?'已击退':f.stun?'破盾 · 承伤翻倍':f.gated?'停钟 · 行动中断':
-    (surge(f)?'强攻':f.stat)+' → '+name;
-  return `<div><i>${'ABC'[f.slot]}</i><b>${f.name}</b><em>${f.life}</em></div>${bar(f.life,f.max,'redBar')}
-    <div class="weakness">${icon('shield')} ${f.shield}　${f.weak?'数字':'模拟'}${f.mark?' · 标定':''}</div>
+    (surge(f)?'强攻':faultOf(f).name)+' → '+name;
+  return `<div><i>${'ABC'[f.slot]}</i><b>${f.name}</b><em class="${f.mark?'tagged':''}">${f.life}</em></div>${bar(f.life,f.max,'redBar')}
+    <div class="weakness">${icon('shield')} ${f.shield}${faultOf(f).weak.map(key=>fieldBadge(key)).join('')}</div>
     <small class="${surge(f)&&targets.length?'red':''}">${info}</small>`
 }
 function updateMeters(){

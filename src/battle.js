@@ -1,16 +1,16 @@
 "use strict";
 const enemies=[
-  {name:'电光水母',pic:'jelly',life:90,shield:2,weak:0,hit:13,heavy:29,prize:28,stat:'共模注入',power:'寄生耦合'},
-  {name:'鸣泉赤甲',pic:'bug',life:231,shield:5,weak:1,hit:31,heavy:39,prize:42,stat:'时钟毛刺',power:'建立时间违例'},
-  {name:'覆潮之龙',pic:'dragon',life:423,shield:6,weak:0,hit:39,heavy:52,prize:80,stat:'回授失稳',power:'环振雪崩'},
-  {name:'逆流鳐',pic:'ray',life:149,shield:4,weak:1,hit:23,heavy:33,prize:32,stat:'电荷倒灌',power:'电源塌陷'}
+  {name:'电光水母',pic:'jelly',life:90,shield:2,hit:13,heavy:29,prize:28,stat:'共模注入',power:'寄生耦合'},
+  {name:'鸣泉赤甲',pic:'bug',life:231,shield:5,hit:31,heavy:39,prize:42,stat:'时钟毛刺',power:'建立时间违例'},
+  {name:'覆潮之龙',pic:'dragon',life:423,shield:6,hit:39,heavy:52,prize:80,stat:'回授失稳',power:'环振雪崩'},
+  {name:'逆流鳐',pic:'ray',life:149,shield:4,hit:23,heavy:33,prize:32,stat:'电荷倒灌',power:'电源塌陷'}
 ];
 // Encounter identity remains stable after the original guardian falls.
 const escorts={
-  crab:{name:'容甲蟹',pic:'crab',stat:'电荷钳击',weak:1},
-  fish:{name:'线圈鲀',pic:'fish',stat:'反冲尖峰',weak:0},
-  cicada:{name:'晶振蝉',pic:'cicada',stat:'频偏振翅',weak:1},
-  shell:{name:'回声螺',pic:'shell',stat:'镜像回授',weak:0}
+  crab:{name:'容甲蟹',pic:'crab',stat:'电荷钳击'},
+  fish:{name:'线圈鲀',pic:'fish',stat:'反冲尖峰'},
+  cicada:{name:'晶振蝉',pic:'cicada',stat:'频偏振翅'},
+  shell:{name:'回声螺',pic:'shell',stat:'镜像回授'}
 };
 const wings=[
   [['crab',24,1,5]],
@@ -21,7 +21,7 @@ const wings=[
 function formation(i){
   const group=[enemies[i],...wings[i].map(([key,life,shield,hit])=>({...escorts[key],life,shield,hit}))];
   return group.map((spec,slot)=>({...spec,slot,id:slot?'wing'+slot:'enemy',max:spec.life,armor:spec.shield,
-    stun:false,slow:0,mark:false,gated:false}))
+    phase:0,stun:false,slow:0,mark:false,gated:false}))
 }
 let b;
 const currentUnit=()=>b.members[b.active];
@@ -51,8 +51,8 @@ function fight(i,drill=false){
   });
   b={i,e,drill,members,active:0,foes:formation(i),target:0,rescue:s.reserve==='shore',boost:0,turn:1,tonic:s.tonic,
     wall:false,choosing:false,anim:null,
-    msg:['点敌人或按 Q / E 选敌。用逐次逼近打容甲蟹，再用差分消噪对付水母。','用时钟扇出击穿数字弱点。每位敌人会独立行动，注意头像上的预计伤害。',s.trim?'共心阵列已接入，环振雪崩减伤 18。可先用联携清理护卫。':'龙每三轮攻击全队，护盾重组后切换弱点。优先消灭护卫。','辛岚加入。两人待命时可用联携，斩波稳零能攻击全体并恢复耐久。'][i]};
-  if(drill)b.msg='点敌人或按 Q / E 选敌。群攻消耗 1 点增幅，联携需要两人待命，各消耗 1 点。';
+    msg:['Q / E 切换目标。先用逐次逼近打容甲蟹，再用差分消噪打水母。金角标表示克制。','赤甲的关键路径太慢。用祁砚的状态重编码或边沿捕获破盾。按 R 查看对策。',s.trim?'已接入共心阵列，强攻减伤 18。护盾重组后按 R 复查故障。':'龙的故障会随护盾重组改变。每三轮强攻全队，优先清理护卫。','压降怕电源与版图，混叠怕模拟与转换。逆流鳐反击后切换故障。'][i]};
+  if(drill)b.msg='Q / E 选敌，R 分析故障。金角标表示克制，命中任一弱点即可削盾。';
   land='arena';sound.set('duel');fade();battleMenu()
 }
 const bar=(n,max,cls)=>`<div class="bar ${cls}"><i style="width:${Math.max(0,100*n/max)}%"></i></div>`;
@@ -126,8 +126,10 @@ async function perform(clip,title,onHit){
 }
 // Record each target separately. Marks, break windows and weakness changes
 // belong to the damaged monster, never to the encounter as a whole.
-function impact(f,base,element,pierce,who,clip){
-  const correct=element===2||element===f.weak;
+function impact(f,base,skill,who,clip){
+  const correct=matchesFault(f,skill),pierce=skill.pierce||1;
+  const effective=correct&&!skill.universal&&!f.stun;
+  if(effective&&skill.tech==='fsm')base+=5;
   const bonus=f.mark&&who!=='lu'?8:0;
   if(bonus)f.mark=false;
   const amount=(f.stun?2*base:correct?base:Math.round(base*.55))+bonus;
@@ -137,7 +139,7 @@ function impact(f,base,element,pierce,who,clip){
   const dealt=Math.min(f.life,amount);
   f.life-=dealt;
   if(!f.life)clip.fallen.push(f.id);
-  return {id:f.id,dealt,shatter,text:(shatter&&f.life?'破盾 ':'')+'−'+dealt,color:shatter||bonus?'gold':'',fx:shatter?'break':'hit'}
+  return {id:f.id,dealt,shatter,effective,text:(shatter&&f.life?'破盾 ':effective?'克制 ':'')+'−'+dealt,color:shatter||bonus?'gold':effective?'cyan':'',fx:shatter?'break':'hit'}
 }
 function restore(m,value){
   const amt=Math.min(value,m.max-m.hp);
@@ -145,43 +147,53 @@ function restore(m,value){
   m.hp+=amt;
   return amt
 }
-async function offense(k,link,partner,cost){
-  const unit=currentUnit(),who=unit.id,spec=specialists[who],skill=k===5?waves[who]:link;
-  const sync=k===2,tech=skill?.tech||spec.moves[k][0];
-  const targets=skill?.all?liveFoes():[chosen()];
-  const hits=skill?(skill.hits??1):sync?2:1+cost;
-  const kind=link?'duet':sync?'sync':skill?'spread':k?'digital':'analog';
+async function offense(skill,partner,cost){
+  const unit=currentUnit(),who=unit.id,spec=specialists[who],tech=skill.tech;
+  const sync=tech==='sync',link=!!partner;
+  const targets=skill.all?liveFoes():[chosen()];
+  const hits=skill.hits??(skill.cost?1:1+cost);
+  const digital=['rtl','backend','verify','adc'].includes(skill.field);
+  const kind=link?'duet':sync?'sync':skill.all?'spread':digital?'digital':'analog';
   const clip=HD.choreography(kind,hits);
   Object.assign(clip,{tech,targets:targets.map(f=>f.id),partner:partner?.id||(sync?'qi':null)});
-  const label=skill?.name||spec.moves[k][1];
+  const label=skill.name;
   const name=partner?spec.name+' × '+specialists[partner.id].name:spec.name;
-  let damage=0,broken=0,log='';
+  let damage=0,broken=0,matched=false,log='';
   await perform(clip,name+' · '+label+(hits>1?' × '+hits:''),j=>{
-    const base=(skill?.power??(sync?15:spec.power[k]))+(s.upgrade?5:0);
+    const base=skill.power+(s.upgrade?5:0);
     const outcomes=targets.filter(f=>f.life>0).map(f=>{
-      const result=impact(f,base,skill?.element??(sync?2:k),skill?.pierce??1,who,clip);
+      const result=impact(f,base,skill,who,clip);
+      matched||=result.effective;
       damage+=result.dealt;broken+=Number(result.shatter);
       if(f.life){
         if((tech==='sar'||tech==='spectrum')&&present().length>1)f.mark=true;
-        if(tech==='phase'||tech==='clamp')f.slow=6;
+        if(tech==='phase'||tech==='clamp')f.slow=Math.max(f.slow,6);
+        if(tech==='assertion'&&result.effective)f.slow=9;
       }
       return result
     });
     if(j===hits-1){
-      if(sync)unit.guard=true;
-      if(tech==='pump'){
-        const low=present().sort((a,b)=>a.hp/a.max-b.hp/b.max)[0],gain=restore(low,8);
+      if(sync||tech==='centroid')unit.guard=true;
+
+      if(tech==='route'&&matched){
+        const ally=lowestHealth();ally.guard=true;log=specialists[ally.id].name+'获得防护。'
+      }
+      if(tech==='pump'||tech==='zero'){
+        const low=lowestHealth(),gain=restore(low,healing[tech]);
         if(gain)log=specialists[low.id].name+' +'+gain+'。'
       }else if(tech==='switch'){
         const low=present().filter(m=>m!==unit).sort((a,b)=>a.bp-b.bp)[0];
         if(low&&low.bp<3){low.bp++;log=specialists[low.id].name+'增幅 +1。'}
       }else if(tech==='chop'){
-        for(const m of present())restore(m,14);
+        for(const m of present())restore(m,healing.chop);
         log='全队恢复 14。'
       }else if(tech==='buck'){b.wall=true;log='本轮全队减伤一半。'}
     }
     return outcomes
   });
+  if(broken&&unit.bp<3&&(spec.mastery.includes(skill.field)||tech==='proof')){
+    unit.bp++;log+='返能 +1。'
+  }
   return label+' · '+damage+' 伤害。'+(broken?broken+' 体破盾。':'')+log
 }
 async function retaliate(f){
@@ -190,9 +202,9 @@ async function retaliate(f){
   const heavy=surge(f),clip=HD.choreography(heavy?'surge':f.slot?'assist':'strike',1,targets.every(m=>m.guard));
   clip.targets=targets.map(m=>m.id);clip.tech=f.pic;clip.source=f.id;
   let saved;
-  const name=heavy?f.power:f.stat;
+  const name=heavy?f.power:f.phase?faultOf(f).name:f.stat;
   await perform(clip,f.name+' · '+name,()=>{
-    if(f.pic==='ray')f.weak=1-f.weak;
+    if(f.pic==='ray')shiftFault(f);
     return targets.map(m=>{
       const lost=intent(f,m);
       m.hp=Math.max(0,m.hp-lost);
@@ -206,28 +218,28 @@ async function retaliate(f){
   }
   return name
 }
-async function strike(k,care=b.active,link=null){
+async function strike(skill,care=b.active){
   if(locked||mode!=='battle')return;
-  const unit=currentUnit(),spec=specialists[unit.id],who=unit.id;
-  const ability=spec.moves[k]?.[0],cost=k<2?b.boost:k===2?2:k>=5?1:0;
-  const partner=link&&partnerFor(link);
-  if(!unit.hp||unit.used||cost>unit.bp||k===4&&(!b.tonic||b.members[care].hp>=b.members[care].max))return;
-  if(k===6&&!canLink(link)||ability==='sync'&&!present().some(m=>m.id==='qi')||ability==='gate'&&chosen().stun)return;
-  locked=true;b.choosing=false;
+  const unit=currentUnit(),who=unit.id,spec=specialists[who],ability=skill.tech;
+  const cost=skill.cost??(skill.field?b.boost:0),partner=skill.ids&&partnerFor(skill);
+  if(!unit.hp||unit.used||cost>unit.bp||skill.cost&&b.boost)return;
+  if(ability==='heal'&&(!b.tonic||b.members[care].hp>=b.members[care].max))return;
+  if(skill.ids&&!canLink(skill)||ability==='sync'&&!present().some(m=>m.id==='qi')||ability==='gate'&&chosen().stun)return;
+  locked=true;b.choosing=false;previewCommand(null);
   unit.bp-=cost;b.boost=0;
   if(partner){partner.bp--;partner.used=true}
   let log='';
   const title=spec.name+' · ';
-  if(k===3){
+  if(ability==='guard'){
     unit.guard=true;log='已防护，蓄力 2 点。';
     await perform(HD.choreography('guard'),title+'防护',()=>({id:who,text:'防护',color:'cyan',fx:'tick'}))
-  }else if(k===4||ability==='supply'){
-    const supply=k!==4,targets=supply?present():[b.members[care]];
+  }else if(ability==='heal'||ability==='supply'){
+    const supply=ability==='supply',targets=supply?present():[b.members[care]];
     const clip=HD.choreography('heal');clip.tech=supply?'supply':'heal';clip.targets=targets.map(m=>m.id);
     await perform(clip,title+(supply?'稳压母线':'修复液'),()=>{
       if(supply)b.wall=true;else b.tonic--;
       return targets.map(m=>{
-        const wasDown=!m.hp,amt=restore(m,supply?18:65);
+        const wasDown=!m.hp,amt=restore(m,supply?healing.supply:healing.tonic);
         log=supply?'全队恢复，本轮减伤一半。':specialists[m.id].name+(wasDown?'复苏，下一轮行动。':'恢复 '+amt+' 点。');
         return {id:m.id,text:amt?'+'+amt:'稳压',color:'cyan',fx:'heal'}
       })
@@ -237,12 +249,12 @@ async function strike(k,care=b.active,link=null){
     await perform(clip,title+'时钟门控',()=>{f.gated=true;return {id:f.id,text:'停钟',color:'gold',fx:'block'}});
     log=f.name+'本轮无法行动。'
   }else{
-    log=await offense(k,link,partner,cost);
+    log=await offense(skill,partner,cost);
     if(!liveFoes().length){locked=false;return victory()}
     if(!chosen().life)b.target=liveFoes()[0].slot
   }
   unit.used=true;
-  unit.bp=Math.min(3,unit.bp+(k===3?2:cost===0?1:0));
+  unit.bp=Math.min(3,unit.bp+(ability==='guard'?2:cost===0?1:0));
   if(!present().some(m=>!m.used)){
     let count=0;
     for(const f of liveFoes()){
@@ -253,7 +265,7 @@ async function strike(k,care=b.active,link=null){
     for(const f of liveFoes()){
       if(f.stun&&b.turn>f.brokenAt){
         f.stun=false;f.shield=f.armor;
-        if(f.pic==='dragon')f.weak=1-f.weak;
+        if(f.pic==='dragon')shiftFault(f);
       }
       f.slow=0;f.gated=false
     }
@@ -281,7 +293,7 @@ function victory(){
   if(b.i===3)s.pump=3;else s.stage=[2,7,8][b.i];save();sound.set('dawn');sound.play('win');
   const done=()=>{
     toMap(true);
-    if(b.i===0)talk([['captain','听见没有？三短一长。那孩子还在等我的答复。'],['lu','收音匣里有一段欠压记录，时间正好是昨夜十一点。我们先去西侧的潮音泵站。'],['captain','我来接稳压母线。船上那些电源管理芯片，我可没少跟它们打交道。'],['lu','辛岚加入了队伍。进战斗后按 1、2 或点击头像，就能决定谁先出手。']]);
+    if(b.i===0)talk([['captain','听见没有？三短一长。那孩子还在等我的答复。'],['lu','收音匣里有一段欠压记录，时间正好是昨夜十一点。我们先去西侧的潮音泵站。'],['captain','我来接稳压母线。电源和版图交给我，供电压降、走线串扰都能对付。'],['lu','辛岚加入了队伍。进战斗后按 1、2 或点击头像，就能决定谁先出手。']]);
     if(b.i===3)talk([['captain','闸门开了！两边的水轮都在转，还有一格备用电。'],['lu','主电源够了。备用电送去哪里，在中间的配电台决定吧。']]);
     if(b.i===1)talk([['qi','栈桥已经通电。塔顶风大，系好你的围巾。'],['lu','你也一样。别又把护目镜落在这里。']]);
     if(b.i===2)talk([['captain','收到了！她说，“娘，你还记得给我留灯啊。”'],['lu','从她出港起，您就没熄过一盏。'],['qi','陆汐，剩下七艘船怎么办？']],finale);
