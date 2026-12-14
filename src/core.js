@@ -1,0 +1,144 @@
+"use strict";
+const $=id=>document.getElementById(id), ui=$('ui'), canvas=$('world'), c=canvas.getContext('2d',{alpha:true}), img={};
+const asset=name=>window.ART?.[name]||'assets/'+name+'.webp';
+const W=1600,H=900, names={quay:'潮汐港',lab:'星轨工坊',pass:'鸣泉栈桥',spire:'天镜灯塔',vault:'潮音泵站',clock:'白昼钟表铺',customs:'旧海关'};
+const roman=['Ⅰ','Ⅱ','Ⅲ','Ⅳ'],clamp=(x,a,b)=>Math.max(a,Math.min(x,b)), dist=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.45);
+const cache={};
+function read(key){
+  try{return JSON.parse(localStorage.getItem('Echoes.v1.'+key))||cache[key]}catch{return cache[key]}
+}
+function put(key,obj){
+  cache[key]=structuredClone(obj);
+  try{localStorage.setItem('Echoes.v1.'+key,JSON.stringify(obj));return true}catch{return false}
+}
+const opts={music:56,fx:75,mute:false,motion:true,guides:true,dof:true,quality:true,...read('prefs')};
+const fresh=()=>({v:1,map:'quay',district:3,finds:[],x:746,y:694,dir:3,flip:false,stage:0,pump:0,reserve:'',side:0,coins:24,tonic:2,upgrade:false,seals:[],relay:[],turns:0,elapsed:0});
+let s=fresh(), mode='load',land='overture', actions={}, back=null, selection=0, keys=new Set(), now=0, target=null;
+let toastTime, walkTime=0, walking=false, entering=0, locked=false;
+function saved(slot='auto'){
+  const a=read(slot);
+  if(a?.v===1&&Object.hasOwn(names,a.map)&&Number.isFinite(a.x)&&Number.isFinite(a.y)&&a.stage>=0&&a.stage<=8&&Array.isArray(a.relay)&&Array.isArray(a.seals))return a;
+}
+function save(slot='auto'){
+  const ok=put(slot,{...s,stamp:Date.now()});
+  if(!ok)toast('浏览器禁用了本地存储，本次进度仅在页面内保留');
+  return ok;
+}
+function resume(slot){
+  const rec=saved(slot);if(!rec)return;
+  s={...fresh(),pump:rec.stage>=3||rec.map!=='quay'?4:0,...structuredClone(rec)};
+  if(!rec.district)Object.assign(s,HD.screen(...({quay:[-.6,3.35],lab:[-2,1],pass:[-8.5,3.5],vault:[-7.2,.47],spire:[0,4]})[s.map]));
+  toMap(true);toast('已读档 · '+names[s.map]);
+}
+function clock(sec){return [Math.floor(sec/60),Math.floor(sec)%60].map(n=>String(n).padStart(2,'0')).join(':')}
+function toast(msg){const t=$('toast');clearTimeout(toastTime);t.textContent=msg;t.classList.add('on');toastTime=setTimeout(()=>t.classList.remove('on'),2600)}
+// Keep the last rendered scene on screen until the destination has a complete frame.
+// No timeout gates input or advances game state.
+let presented='',covering=false;
+const hold=document.createElement('canvas');hold.width=W;hold.height=H;
+$('transition').append(hold);
+function fade(){
+  if(!opts.motion||!presented||presented===land)return;
+  const cover=$('transition'),p=hold.getContext('2d',{alpha:false});
+  for(const node of [cover,hold])for(const animation of node.getAnimations())animation.cancel();
+  p.fillStyle='#0b1924';p.fillRect(0,0,W,H);
+  if(maps[presented]||presented==='arena')stage3D.snapshot(p);
+  p.drawImage(canvas,0,0);
+  cover.style.opacity=1;covering=true;
+}
+function revealScene(){
+  presented=land;if(!covering)return;
+  covering=false;
+  const cover=$('transition');
+  cover.style.opacity=0;
+  if(!opts.motion)return;
+  hold.animate([{opacity:1,transform:'scale(1)'},{opacity:.23,offset:.42,transform:'scale(1.022)'},{opacity:0,transform:'scale(1.038)'}],{duration:472,easing:'ease-in-out'});
+  cover.animate([{opacity:1},{opacity:.86,offset:.22},{opacity:0}],{duration:472,easing:'ease-in-out'});
+}
+const paths={
+  chart:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3z M9 2v17m6-14v17',
+  sound:'M3 9h4l5-5v16l-5-5H3z M15.5 8q4 4 0 8 M18.5 5q7 7 0 14',
+  quiet:'M3 9h4l5-5v16l-5-5H3z M16 9l6 6m0-6-6 6',
+  full:'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6',
+  book:'M12 6Q6 2 2 5v15q4-3 10 1q6-4 10-1V5q-4-3-10 1v15 M5 9l4 1m6 0 4-1',
+  back:'M20 12H4l7-7m-7 7 7 7',exit:'M4 4l16 16M20 4 4 20',
+  chip:'M5 5h14v14H5z M9 9h6v6H9z M9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
+  coin:'M12 2l9 10-9 10-9-10z M12 7l4 5-4 5-4-5z',
+  duo:'M3 12l5-7 5 7-5 7z M11 12l5-7 5 7-5 7z',
+  array:'M2 16v-5m5 5V5m5 11V8m5 8V3m5 13V9M2 20h20',
+  wave:'M1 12h4l3-8 5 16 3-11 3 3h4',
+  pulse:'M2 18V6h7v12h6V6h7v12',shield:'M12 2l9 3v7q0 5-9 10-9-5-9-10V5z M7 12l4 4 6-7',
+  star:'M12 1l2.5 8.5L23 12l-8.5 2.5L12 23l-2.5-8.5L1 12l8.5-2.5z',
+  way:'M3 12h17l-7-7m7 7-7 7',shop:'M4 7h16l2 5q-3 4-5 0-3 4-5 0-3 4-5 0-2 4-5 0zM4 14v7h16v-7M6 3h12',
+  chat:'M3 4h18v13h-9l-5 4v-4H3z M7 9h10m-10 4h6',
+  bottle:'M9 2h6v6a7 7 0 1 1-6 0zM6 14h12M8 5h8',
+  burst:'M13 2L4 14h7l-1 8 10-13h-8z', save:'M3 3h14l4 4v14H3z M7 3v6h9V3 M7 21v-8h10v8',
+  loc:'M12 22Q2 12 5 6C8 0 16 0 19 6Q22 12 12 22z M15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  check:'M3 12l6 6L21 5'
+};
+const icon=(n)=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[n]}"/></svg>`;
+const btn=(id,name,cls='',disabled=false)=>`<button data-id="${id}" class="${cls}" ${disabled?'disabled':''}>${name}</button>`;
+const keycap=k=>`<kbd>${k}</kbd>`;
+function toolbar(){
+  $('tools').innerHTML=`<button id="mute" title="声音开关  M" aria-label="声音开关">${icon(opts.mute?'quiet':'sound')}</button><button id="fs" title="全屏  F" aria-label="全屏">${icon('full')}</button>`;
+  $('mute').onclick=()=>{sound.start();opts.mute=!opts.mute;pref();sound.play('ok')};
+  $('fs').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{toast('当前窗口不支持全屏')}};
+}
+function pref(){put('prefs',opts);sound.volume();toolbar()}
+function focusables(){return [...ui.querySelectorAll('button[data-id]:not([disabled]):not([tabindex="-1"])')]}
+function select(i,silent=false){
+  const set=focusables();if(!set.length)return;
+  selection=(i+set.length)%set.length;
+  set.forEach((b,j)=>b.classList.toggle('sel',j===selection));
+  if(!silent)sound.play('nav');
+}
+function show(m,html,cmds={},cancel=null,idx=0){
+  if(m!==mode)$('toast').classList.remove('on');
+  const wasTalk=mode==='talk';
+  mode=m;actions=cmds;back=cancel;ui.innerHTML=html;
+  if(opts.motion&&wasTalk&&m==='map')ui.animate([{opacity:0},{opacity:1}],{duration:310,easing:'ease-out'});
+  $('game').dataset.mode=m;
+  $('tools').hidden=!['title','map','settings','end'].includes(m);
+  keys.clear();walking=false;target=null;select(idx,true);
+}
+function activate(id){
+  if(locked||!Object.hasOwn(actions,id))return;
+  sound.play('ok');actions[id]();
+}
+function frame(title,content,cls=''){
+  return `<div class="veil"><section class="panel ${cls}"><header>${icon('star')} ${title} ${icon('star')}</header>${content}</section></div>`;
+}
+const crest=`<svg class="crest" viewBox="0 0 420 96" fill="none" stroke="currentColor" stroke-width="1.4">
+<defs><g id="wire"><path d="M0 50H79L91 38H156L178 50M52 55H88L100 43H139L157 61H172M114 32H151L168 22H184M79 50H128L145 67H165"/><circle cx="49" cy="55" r="2"/><circle cx="111" cy="32" r="2.7"/><circle cx="168" cy="67" r="2"/><path fill="currentColor" d="M17 50l16-3 9 3-9 3zm70 0 6-4 6 4-6 4z"/></g></defs>
+<use href="#wire"/><use href="#wire" transform="translate(420) scale(-1 1)"/>
+<g transform="translate(210,48)"><circle r="34"/><circle r="29" stroke-dasharray="2 4"/><path d="M-44 0L-20-16 0-44 20-16 44 0 20 16 0 44-20 16Z M-48 0H-24L0-24 24 0H48M-24 0L0 24 24 0"/>
+<path d="M0-38L6-6 34 0 6 6 0 38-6 6-34 0-6-6Z" fill="#ffe4a6"/><path d="M0-12L9 0 0 12-9 0Z" fill="#227f82"/><circle r="3.8" fill="#fff7c9"/></g></svg>`;
+function title(){
+  land='overture';fade();sound.set('tide');const rec=saved();
+  show('title',`<div class="titleShade"></div><section class="title">
+    ${crest}<h1>硅海回声</h1><div class="english">ECHOES OF SILICON</div>
+    <div class="chapter"><i></i>序 章　·　雾 中 归 航<i></i></div>
+    <nav>${btn('new','<span>开始旅程</span>')}${btn('load','<span>继续旅程</span>','',!rec&&!saved('manual'))}${btn('settings','<span>游戏设置</span>')}${btn('drills','<span>战斗演练</span>')}</nav>
+    </section><aside class="tips">${keycap('↑')} ${keycap('↓')} 选择　 ${keycap('Enter')} 确认</aside><small class="version">HD-2D　/　3.6</small>`,
+    {new:()=>rec?confirmBox('开始新的旅程','新旅程将覆盖自动存档，手动存档会保留。',startGame,title):startGame(),load:()=>loadMenu(title),settings:()=>settings(title),drills:drillsMenu},null,rec?1:0);
+}
+function confirmBox(label,text,yes,no){
+  show('question',frame(label,`<p>${text}</p><div class="row">${btn('no','取消')}${btn('yes','确认')}</div>`,'compact'),{yes,no},no);
+}
+function loadMenu(done){
+  let slots=['auto','manual'].map((slot,i)=>{
+    const a=saved(slot);
+    return btn(slot,`<span>${i?'手动存档':'自动存档'}</span><b>${a?names[a.map]+'　'+clock(a.elapsed):'空白'}</b><small>${a?new Date(a.stamp).toLocaleString('zh-CN',{hour12:false}):'—'}</small>`,'slot',!a)
+  });
+  show('loadMenu',frame('读取旅程',slots.join('')+btn('back','返回','wide')),{auto:()=>resume('auto'),manual:()=>resume('manual'),back:done},done);
+}
+function settings(done,idx=0){
+  const items=[['music','音乐音量'],['fx','音效音量'],['motion','镜头运动与闪光'],['guides','场景指引'],['dof','镜头景深'],['quality','高精度光影']];
+  const change=(i,d)=>{
+    const n=items[i][0],v=opts[n]; opts[n]=typeof v==='number'?clamp(v+d*10,0,100):!v;
+    if(i<2)opts.mute=false;pref();settings(done,i);
+  };
+  const html=items.map(([k,t],i)=>btn(i,`<span>${t}</span><strong>‹　${i<2?opts[k]+' %':opts[k]?'开启':'关闭'}　›</strong>`,'setting')).join('');
+  show('settings',frame('游戏设置',html+`<p class="note">左右键或点击选项两侧调整　·　设置会自动保存</p>`+btn('back','返回','wide'),'compact'),
+    {0:()=>change(0,1),1:()=>change(1,1),2:()=>change(2,1),3:()=>change(3,1),4:()=>change(4,1),5:()=>change(5,1),less:()=>change(selection,-1),back:done},done,idx);
+}

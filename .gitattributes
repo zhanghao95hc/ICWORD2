@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.png binary
+*.webp binary
+*.zip binary
+*.jpg binary
+release/** -text
+release/*.html -diff linguist-generated
+src/engine.js -text -diff linguist-generated
+src/media.js -text -diff linguist-generated

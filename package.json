@@ -1,0 +1,27 @@
+{
+  "name": "icword2",
+  "version": "3.6.0",
+  "description": "硅海回声 · 雾中归航",
+  "scripts": {
+    "start": "node tools/serve.cjs",
+    "build": "node tools/build.cjs",
+    "art": "node tools/pack.cjs && node tools/textures.cjs && node tools/residents.cjs && node tools/hero.cjs && node tools/combat.cjs",
+    "test:party": "node tools/party-walk.cjs",
+    "test:combat": "node tools/combat-check.cjs && node tools/framing.cjs",
+    "preview:combat": "node tools/combat-preview.cjs",
+    "test:town": "node tools/town.cjs && node tools/alleys.cjs",
+    "test:people": "node tools/people.cjs && node tools/angles.cjs",
+    "test:depth": "node tools/depth.cjs",
+    "test:motion": "node tools/motion.cjs",
+    "test:hero": "node tools/steps.cjs && node tools/hero-input.cjs",
+    "test": "node tools/check.cjs"
+  },
+  "type": "commonjs",
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.0",
+    "sharp": "^0.35.6",
+    "three": "^0.180.0"
+  },
+  "private": true
+}

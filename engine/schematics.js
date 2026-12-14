@@ -1,0 +1,262 @@
+import * as T from 'three';
+import {ease} from './choreography.js';
+
+const cyan=0x21f6ff,hot=0xff4928,gold=0xffb12f,white=0xfff8cc,green=0x4dff90,pink=0xff41ca,blue=0x627fff;
+const tau=Math.PI*2,{sin,cos}=Math;
+export const ink={spectrum:cyan,clamp:green,fanout:gold,interleave:0x6ad4ff,chop:0x74ffd1,buck:0xffc959,bridge:cyan,sar:gold,sync:0xb4faff,pump:green,switch:0xa6ff44,supply:green,phase:0x69acff,edge:gold,gate:hot};
+// Coordinates are local to the component that is switching. Near and far edges
+// have real depth, so the silicon, contacts and characters can occlude each other.
+export function schematics({line,path,star,glow,ring}){
+  return function circuit(p,tech,age,col,f,beat,level){
+    const delay=f.heavy?.51:f.counter?.37:f.support?.28:.41;
+    if(age< -delay||age>.32)return;
+    const k=ease(age,-delay,-delay+.122)*(1-ease(age,.018,.30))*level;
+    if(k<.005)return;
+    const shut=ease(age,-.149,.009),open=ease(age,-delay,-.147),release=ease(age,.017,.28);
+    const size=(f.minor?.656:f.counter||tech==='supply'?.79:1.11)*(f.heavy?1.05:1);
+    const pt=(x,y,z=0)=>new T.Vector3(p.x+x*size,.13+y*size+(f.rear?1.13:0),p.z+z*size-.27);
+    const floor=(x,z)=>pt(x,0,z),front=(x,y)=>pt(x,y,.58);
+    const draw=(pts,color=col,w=.035,b=1,flat=false)=>{
+      for(let j=1;j<pts.length;j++)line(pts[j-1],pts[j],color,w*size,k*b,flat)
+    };
+    const via=(q,c=col,r=.061)=>{
+      ring(q,r*size,c,.03,k*1.6,true,0,tau,8);
+      glow(q,c,.49,k*.84)
+    };
+    const plate=(a,b,c,width=.085)=>{
+      line(a,b,c,width*size*2.4,k*.19);
+      line(a,b,c,width*size,k*1.06);
+      line(a,b,white,.016,k*1.15);
+    };
+    const sign=(x,y,plus,color,z=.62,r=.112)=>{
+      draw([pt(x-r,y,z),pt(x+r,y,z)],color,.048,1.6);
+      if(plus)draw([pt(x,y-r,z),pt(x,y+r,z)],color,.048,1.6)
+    };
+    const trace=(x,z,u,w,c)=>{
+      const end=floor(u,w),bend=floor(x,w);
+      draw([floor(x,z),bend,end],c,.039,1.2,true);via(end,c)
+    };
+    const symmetric=[-1,1];
+    const pins=(width,depth,n,c)=>{
+      for(const j of symmetric){
+        for(let i=0;i<n;i++){
+          const x=width*1.7*(i/(n-1)-.5);
+          draw([floor(x,j*depth),floor(x,j*(depth+.18))],i===beat%n?white:c,.093,1.36,true);
+        }
+      }
+      draw([floor(-width,-depth),floor(width,-depth),floor(width,depth),floor(-width,depth),floor(-width,-depth)],c,.04,1.14,true)
+    };
+    if(tech==='spectrum'||tech==='interleave'){
+      // A spectral envelope resolves into sampled bars. Interleaved lanes
+      // alternate sampling instant and polarity on successive contacts.
+      const multi=tech==='interleave',n=multi?10:15;
+      pins(1.04,.77,6,cyan);
+      for(let i=0;i<n;i++){
+        const u=i/(n-1),x=(u-.5)*2.48;
+        const lane=(i+beat)%2,c=multi?(lane?gold:cyan):i===7?white:i%3?cyan:blue;
+        const h=multi?(lane?1.17:2.25):.42+1.76*(.58+.42*sin(u*19+age*8))*(.32+.75*sin(Math.PI*u));
+        const y=.17+h*ease(age,-.42+.119*u,-.19+.11*u)*(1-.68*shut);
+        const q=front(x,y);
+        line(front(x,.12),q,c,size*(multi?.067:.043),k*1.37);
+        draw([front(x-.052,y+.09),front(x+.052,y+.09)],white,.044,1.7);
+        if(i%4===1)glow(q,c,.78,k*.79)
+      }
+      const x=2.68*ease(age,-.356,.024)-1.34;
+      plate(front(x,.12),front(x,2.65),white,.041);
+      path(52,t=>pt(2.55*t-1.275,1.48+.47*sin(t*tau*1.6-age*11),.58),cyan,.024,k*1.2)
+    }else if(tech==='clamp'||tech==='crab'){
+      const r=1.21-.14*open-.88*shut+.47*release;
+      for(const j of symmetric){
+        const c=j===1?green:cyan,x=r*j;
+        trace(x,.54,1.42*j,.94,c);
+        const a=front(x,.23),b=front(x,2.34);
+        plate(a,b,c,.057);
+        for(let i=0;i<3;i++){
+          const y=.57+i*.69,end=front(x-.26*j,y);
+          draw([front(x+.168*j,y-.19),end,front(x+.168*j,y+.19),front(x+.168*j,y-.19)],c,.053,1.58);
+          plate(front(x-.28*j,y-.205),front(x-.28*j,y+.205),gold,.037)
+        }
+        glow(front(x,1.23),c,1.9,k*.55)
+      }
+      ring(pt(0,.14),size*r,green,.059,k*1.26,true,0,tau,8)
+    }else if(tech==='fanout'||tech==='cicada'){
+      const root=front(0,2.62);
+      for(let j=0;j<4;j++){
+        const x=(j-1.5)*.74,c=j%2?gold:green,h=1.84-.26*(j%2);
+        const y=.185+(.82+.23*sin(20*age+j))*(1-shut);
+        draw([root,front(0,2.16),front(x,2.16),front(x,h)],c,.043,1.05);
+        const q=front(x,y);
+        plate(front(x,h),q,c,.046);
+        draw([front(x-.22,y-.21),front(x-.22,y+.21),front(x+.22,y),front(x-.22,y-.21)],white,.029,1.6);
+        star(q,.153,c,k*1.66);
+        trace(x,.58,x+.18,.91,c);
+      }
+      ring(root,.14,white,.046,k*1.6,false,Math.PI/4,tau,4)
+    }else if(tech==='chop'){
+      for(const j of symmetric){
+        const c=j>0?green:cyan,r=1.31-.25*open-.72*shut;
+        const at=u=>pt(r*cos(tau*u+j*age*4),1.29+j*r*sin(tau*u),.46);
+        path(40,at,c,.04,k*1.7);
+        const a=front(j*r,.4),q=front(-j*r,2.18);
+        plate(a,q,c,.072);star(q,.26,white,k);
+        sign(j*1.09,1.26,j===1,c);
+        for(let i=0;i<6;i++)star(at(i/6),.121,c,k*1.35)
+      }
+    }else if(tech==='buck'||tech==='fish'){
+      for(let i=0;i<3;i++){
+        const r=1.16-.36*shut,h=(2.39-i*.74)*(1-.83*shut);
+        const phi=i*tau/3+age*6;
+        const c=[gold,green,pink][i];
+        path(80,u=>pt(r*cos(phi+u*tau),h+sin(u*12*Math.PI)*.129,r*sin(phi+u*tau)),c,.063,k*1.42);
+        const q=pt(r*cos(phi),h,r*sin(phi));
+        star(q,.286,white,k*1.63);
+        draw([q,floor(r*cos(phi),r*sin(phi))],c,.039,1.13)
+      }
+      pins(.94,.64,5,gold)
+    }else if(tech==='shell'){
+      for(let i=0;i<3;i++){
+        const phi=i*tau/3+age*4;
+        path(54,u=>{const r=(.19+1.12*u)*(1-.7*shut);return front(r*cos(phi+u*6),1.35+r*sin(phi+u*6))},i===1?cyan:col,.058,k*1.72);
+      }
+      ring(front(0,1.35),.29,white,.056,k*1.72,false,age, tau,4);
+    }else if(tech==='bridge'){
+      // Differential inputs feed a triangle. Their common-mode excursions cancel.
+      const h=1.23+.24*open;
+      draw([floor(-1.24,-.88),floor(1.24,-.88),floor(0,1.17),floor(-1.24,-.88)],cyan,.05,1.45,true);
+      via(floor(0,1.17),white,.094);
+      for(const j of symmetric){
+        const x=j*(1.44-.24*open-1.04*shut+.71*release),c=j<0?cyan:0xffb04b;
+        trace(j*.9,-.88,j*1.52,.03,c);
+        plate(pt(x,.21,-.17),pt(x,2.18,.24),c);
+        sign(x,2.47,j<0,c,.21,.149);
+        for(let i=0;i<3;i++){
+          const r=i*.081;
+          path(38,u=>pt(x*(1-u*.93),h+j*(.23*sin(u*tau*1.58+age*14)+r)*(1-shut),.48),c,.022,k*(i?.47:1.67));
+        }
+        glow(pt(x,h,.19),c,1.72,k*.62)
+      }
+    }else if(tech==='sar'){
+      // Binary-weighted DAC. Trial bits 1010 latch in MSB-first order.
+      pins(1.16,.82,8,gold);
+      for(let i=0;i<4;i++){
+        const x=(i-1.5)*.672,bit=i%2===0,c=bit?gold:cyan;
+        const latched=ease(age,-.35+i*.064,-.24+i*.064);
+        const y=2.63-.34*latched-(bit?1.96:.92)*shut+.33*release;
+        const w=.12+.202*2**-i;
+        for(const j of symmetric)plate(front(x-w,y+j*.101),front(x+w,y+j*.101),c,.064);
+        draw([front(x,y-.12),front(x,.087)],c,.021,.61);
+        if(bit)draw([front(x,2.58),front(x,2.84)],white,.066,latched*1.6);
+        else draw([[1,1],[1,-1],[-1,-1],[-1,1],[1,1]].map(([u,v])=>front(x+.083*u,2.71+.123*v)),c,.034,latched*1.32);
+        via(floor(x,.58),c,.086);glow(front(x,y),c,.9,k*.56)
+      }
+    }else if(tech==='pump'||tech==='supply'){
+      const supply=tech==='supply';
+      for(const j of symmetric){
+        const x=j*(supply?.9:1.09),c=j<0||supply?green:gold;
+        trace(x,-.64,0,.79,c);
+        const y=supply?.48+1.76*open:1.32+.67*j*sin(age*17+beat*3)*(1-shut);
+        for(const sign of symmetric)plate(pt(x-.31,y+.124*sign,.23),pt(x+.31,y+.124*sign,.23),c);
+        draw([pt(x,.06,.23),pt(x,y-.13,.23)],c);
+        sign(x,y+.412,j<0||supply,c);
+        for(let i=0;i<4;i++){
+          const u=(age*3+3+i/4)%1,Y=u*(y-.14);
+          line(pt(x-.091,Y,.23),pt(x+.091,Y,.23),c,.078,k*1.5)
+        }
+        glow(pt(x,y,.22),c,1.2,k*.73)
+      }
+      for(let i=0;i<3;i++){
+        const r=(.29+i*.29)*(supply?1:.31+shut);
+        ring(pt(0,.08+(supply?open:1-shut)*i*.74),r*size,green,.055,k*1.38,true,age*4+i,5.36,32)
+      }
+    }else if(tech==='switch'){
+      pins(1.06,.88,7,green);
+      for(const j of symmetric){
+        const x=j*1.17,y=j<0?1.88:1;
+        const pivot=front(x,y),end=front(j*.17,y);
+        const a=(1-ease(age,-.26+.08*j,-.035+.045*j))*1.07;
+        const tip=front(x-j*cos(a),y+sin(a));
+        draw([floor(x,.58),pivot],green,.043);
+        draw([end,front(j*.17,.34),front(j*.64,.34)],gold);
+        plate(pivot,tip,green,.083);
+        for(const q of [pivot,end])ring(q,.118,gold,.046,k*1.42);
+        star(tip,.216,white,k*1.2)
+      }
+    }else if(tech==='phase'||tech==='sync'||tech==='gate'){
+      const stop=tech==='gate',two=tech==='sync';
+      const z=pt(0,1.35,.12),r=size*(1.06+.22*open-.46*shut+.45*release);
+      for(const j of symmetric){
+        const c=j<0?two?cyan:blue:stop?hot:gold;
+        const phi=Math.PI*.5+j*(1-shut)*(2.7+age*5.3)+beat*Math.PI;
+        const clock=(a,s)=>z.clone().add(new T.Vector3(cos(a)*r*s,sin(a)*r*s,.33));
+        ring(z,r*(j<0?1:.86),c,.033,k*1.22,false,phi,5.98);
+        for(let i=0;i<16;i++){
+          const angle=phi+tau*i/16;
+          draw([clock(angle,1),clock(angle,i%4?1.09:1.19)],c,i%4?.021:.06,1.64)
+        }
+        if(!stop)plate(clock(phi,.08),clock(phi,1),c,.043);
+        else plate(front(.29*j,.66),front(.29*j,2.09),hot,.205);
+        star(clock(phi,1),.219,c,1.55*k);
+      }
+      ring(z,.24,white,.05,k*1.61,false,Math.PI/2,tau,4);
+      glow(z,col,2.62,k*.38)
+    }else if(tech==='edge'||tech==='bug'){
+      const bug=tech==='bug',c=bug?hot:gold;
+      // Sample aperture and clock edge. A narrow red glitch violates setup.
+      const x=bug?.85-.78*shut:-.82+.83*shut;
+      for(let i=-1;i<=1;i++){
+        const h=(bug?2.49:1.83)+.25*i,xx=x+.185*i;
+        const pts=[front(-1.56,.44+.16*i),front(xx,.44+.16*i),front(xx,h),front(1.55,h)];
+        draw(pts,c,i?.043:.094,i?.67:1.24);
+        if(!i)draw(pts,white,.019,1.7);
+      }
+      for(const j of symmetric){
+        const dx=j*(1.32-open*.26-.88*shut);
+        draw([pt(dx,-.02,.19),pt(dx,2.71,.19),pt(dx-j*.22,2.71,.19)],bug?gold:cyan,.046,1.53);
+        trace(dx,.19,1.55*j,.82,c);
+        if(bug)plate(front(dx-j*.24,2.21),front(dx,1.38*(1-shut)+.29),hot,.13);
+      }
+      for(let i=-6;i<=6;i++)draw([floor(i*.23,1),floor(i*.23,i%3?.85:.66)],c,.044,1.48,true);
+      if(bug)draw([front(-1.24,.89),front(-.54,.89),front(-.54,2.77),front(-.35,2.77),front(-.35,.89),front(.87,.89)],hot,.045,1.25);
+      star(front(x,bug?.41:1.89),.34,white,1.48*k)
+    }else if(tech==='jelly'){
+      // Parasitic coupling between charged vertical plates.
+      const x=1.43-.32*open-.84*shut+.44*release;
+      for(const j of symmetric){
+        const a=j*x;
+        for(let i=0;i<3;i++)plate(pt(a,.16,.46*i-.39),pt(a,2.64,.46*i-.39),cyan,.05);
+        sign(a,2.94,j===1,cyan,.13,.146);
+        glow(pt(a,1.26,.42),cyan,1.81,k*.59);
+      }
+      for(let i=0;i<(f.heavy?5:3);i++)path(22,u=>pt((2*u-1)*x,.51+i*(f.heavy?.45:.76)+sin(u*42+i+age*37)*.133*sin(Math.PI*u),.38),i%2?white:cyan,.027,k*1.23)
+    }else if(tech==='ray'){
+      // A collapsing voltage rail drains into a well under the target.
+      for(let i=0;i<6;i++){
+        const y=.09+(1-shut)*(.46+i*.48),r=size*(.33+i*.231+.13*release);
+        ring(pt(0,y),r,pink,.063,k*1.05,true,age*6+i*2,4.9,26);
+        const phi=age*6+i*2;
+        star(pt(cos(phi)*r/size,y,sin(phi)*r/size),.195,cyan,1.5*k)
+      }
+      const pts=[front(-1.5,2.63)];
+      for(let i=1;i<=5;i++){
+        const x=i*.53-1.52;
+        pts.push(front(x,pts.at(-1).y/size-.13/size),front(x,(2.61-i*.47)*(1-shut)+.05))
+      }
+      draw(pts,cyan,.048,1.57);glow(pt(0,.32),pink,2.98,k*.93)
+    }else if(tech==='dragon'){
+      // Odd number of inverting stages with a propagating state change.
+      const n=f.heavy?5:3,r=1.36-.53*shut+.32*release;
+      const locus=(phi,z)=>pt(r*cos(phi),1.51+r*sin(phi),z);
+      for(let i=0;i<n;i++){
+        const phi=tau*i/n+age*3.87,c=i===Math.floor((age+1)*16)%n?cyan:0xae64ff;
+        const at=(x,y)=>pt((r+y)*cos(phi)-x*sin(phi),1.51+(r+y)*sin(phi)+x*cos(phi),.41);
+        const tri=[at(-.34,-.33),at(-.34,.33),at(.22,0),at(-.34,-.33)];
+        draw(tri,c,.143,.37);draw(tri,white,.034,1.5);
+        ring(at(.35,0),.093*size,c,.056,k*1.7);
+        path(16,u=>locus(phi+.36+u*(tau/n-.62),.41),c,.051,k*1.6);
+        glow(at(.35,0),c,1.1,k);
+        const spin=tau*(age*1.68+i/n);
+        star(locus(spin,.47),.178,cyan,k*2)
+      }
+    }
+  }
+}
