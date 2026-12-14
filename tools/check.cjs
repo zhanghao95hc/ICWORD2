@@ -33,13 +33,31 @@ const out=direct?'output/playwright/direct/':'output/playwright/';fs.mkdirSync(o
   const dialog=async()=>{
     await wait('talk');
     for(let i=0;i<8&&await mode()==='talk';i++)await key('e');
+    if(await mode()==='receiver'){
+      await click('tower');await click('ship');await click('subtract');await click('tower');
+      assert.match(await page.locator('.cadence').innerText(),/1 kHz/);
+      await shot('difference');await click('record');await dialog()
+    }
+    if(await mode()==='retest'){
+      if(!direct){
+        await click('run');await shot('retest-old');
+        assert.ok(await page.locator('[data-id=answer]').isDisabled());
+        await click('case1');await click('run');await shot('retest-slow');
+        assert.ok(await page.locator('[data-id=answer]').isDisabled());
+        await key('Escape');await poi('core','retest')
+      }
+      await click('case2');await click('run');await shot('retest-live');await click('answer');await dialog()
+    }
   };
   const seal=async()=>{
     await poi('seal');await page.locator('[data-point=seal]').waitFor({state:'detached'});
   };
   async function turn(id){
+    if((id==='a'||id==='d')&&await page.locator('[data-id=attack]').count())await click('attack');
+    if(id==='sync')await click('skills');
+    if(id!=='guard')await click(id);
     const old=await page.locator('.turn').elementHandle();
-    await click(id);
+    await click(id==='guard'?'guard':'confirm');
     await page.waitForFunction(el=>!el.isConnected,old,{timeout:13100});await old.dispose();
   }
   async function battle(lose=false){
@@ -49,13 +67,14 @@ const out=direct?'output/playwright/direct/':'output/playwright/';fs.mkdirSync(o
       await wait('defeat');await shot('defeat');await click('retry');
     }
     for(let j=0;j<48&&await mode()==='battle';j++){
-      const msg=await page.locator('.foeCard.aimed').innerText();
-      if(await page.locator('.foeCard:enabled').count()>1&&await page.locator('[data-id=wave]').isEnabled()){
+      const msg=await page.locator('.foeCard.previewFoe').innerText();
+      if(await page.locator('.foeCard.living').count()>1&&await page.locator('.member.active .lit').count()){
         if(await page.locator('[data-id=link]').isEnabled()){
           await click('link');const combo=page.locator('.subMenu .skill:enabled').first();await turn(await combo.getAttribute('data-id'))
-        }else await turn('wave');
+        }else{await click('skills');await turn('wave')}
         continue
       }
+      await click('attack');
       if(msg.includes('破盾')){
         const points=await page.locator('.member.active .lit').count();for(let n=0;n<points;n++)await click('boost');
       }

@@ -3,7 +3,7 @@ import {ease} from './choreography.js';
 
 const cyan=0x21f6ff,hot=0xff4928,gold=0xffb12f,white=0xfff8cc,green=0x4dff90,pink=0xff41ca,blue=0x627fff;
 const tau=Math.PI*2,{sin,cos}=Math;
-export const ink={assertion:0xff79ac,centroid:0xffc267,route:0x65b4ff,zero:0x53ffd9,fsm:0xc594ff,proof:0xff93cf,spectrum:cyan,clamp:green,fanout:gold,interleave:0x6ad4ff,chop:0x74ffd1,buck:0xffc959,bridge:cyan,sar:gold,sync:0xb4faff,pump:green,switch:0xa6ff44,supply:green,phase:0x69acff,edge:gold,gate:hot};
+export const ink={latch:0x82d8ff,limit:0x7bff8e,compensate:0x00ecab,handshake:0xbba3ff,assertion:0xff79ac,centroid:0xffc267,route:0x65b4ff,zero:0x53ffd9,fsm:0xc594ff,proof:0xff93cf,spectrum:cyan,clamp:green,fanout:gold,interleave:0x6ad4ff,chop:0x74ffd1,buck:0xffc959,bridge:cyan,sar:gold,sync:0xb4faff,pump:green,switch:0xa6ff44,supply:green,phase:0x69acff,edge:gold,gate:hot};
 // Coordinates are local to the component that is switching. Near and far edges
 // have real depth, so the silicon, contacts and characters can occlude each other.
 export function schematics({line,path,star,glow,ring}){
@@ -46,7 +46,54 @@ export function schematics({line,path,star,glow,ring}){
       }
       draw([floor(-width,-depth),floor(width,-depth),floor(width,depth),floor(-width,depth),floor(-width,-depth)],c,.04,1.14,true)
     };
-    if(tech==='assertion'){
+    if(tech==='latch'){
+      // A precharged differential pair resolves into two opposite latched states.
+      pins(1,.64,4,cyan);
+      for(const j of symmetric){
+        const x=j*(.93-.37*shut),c=j===1?gold:cyan;
+        const drain=front(x,1.85),gate=front(-x,1.03);
+        plate(front(x,.36),drain,c,.042);
+        draw([drain,front(x*.59,1.85),front(-x*.57,1.03),gate],c,.046,1.48);
+        const h=1.84+j*(.1+.5*open);
+        draw([front(x,.45),front(x*1.39,.45),front(x*1.39,h),front(x,h)],c,.046,1.7);
+        ring(drain,.12*size,white,.031,k*1.5);
+        sign(x,h+.16,j===1,c);
+        glow(drain,c,.46+.8*shut,k*1.13)
+      }
+    }else if(tech==='limit'){
+      // A current limit line folds back as the load closes in.
+      for(const j of symmetric){
+        const x=j*(1.28-.62*shut);
+        trace(x,-.52,x*.5,.72,green);
+        plate(front(x,.28),front(x,2.27),col,.046);
+        draw([front(x,2.27),front(x-j*.34,1.96),front(x+j*.34,1.96),front(x,2.27)],white,.04,1.54);
+      }
+      for(let i=0;i<3;i++)path(44,u=>{
+        const t=u*tau,r=1.35-.14*i-.51*shut;
+        return pt(cos(t)*r,.52+i*.51+.21*sin(t*3+age*9)*(1-open),sin(t)*r)
+      },i===1?gold:col,.034,k*1.42)
+    }else if(tech==='compensate'){
+      pins(1.21,.71,5,col);
+      for(const j of symmetric){
+        const x=j*(.41-.23*shut);
+        plate(front(x,.68),front(x,2.03),j===1?col:gold,.05);
+        draw([front(x,1.355),front(j*1.21,1.355),front(j*1.21,.15),floor(0,.58)],col,.037,1.44)
+      }
+      path(80,u=>front(2.78*u-1.39,1.355+.78*sin(tau*3*u-age*8)*Math.exp(-u*(.45+open*3.6+shut*6))),white,.043,k*1.65);
+      ring(pt(0,.14),1.33*size,col,.046,k*1.6,true,age*7,tau,16)
+    }else if(tech==='handshake'){
+      // Request crosses first, then the acknowledgement travels back.
+      for(const j of symmetric){
+        const c=j===1?col:gold,y=j===1?1.81:.71;
+        const at=u=>front(j*(u*2.28-1.14),y);
+        draw([at(0),at(1)],c,.038,1.3);
+        draw([front(j*.91,y+.18),at(1),front(j*.91,y-.18)],white,.042,1.52);
+        const packet=at(ease(age,j===1?-.4:-.21,j===1?-.19:.005));
+        star(packet,.171,c,1.92*k);glow(packet,c,.86,k);
+        plate(front(j*1.15,.33),front(j*1.15,2.18),c,.037)
+      }
+      ring(front(0,1.26),(.33+.28*shut)*size,white,.029,k*1.61,false,age*7,tau,4)
+    }else if(tech==='assertion'){
       // A travelling assertion window locks onto a forbidden pulse.
       const x=-1.25+1.78*open-.53*shut;
       for(const j of symmetric){

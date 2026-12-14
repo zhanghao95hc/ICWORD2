@@ -17,7 +17,7 @@ export function haloMap(){
   for(const [t,a] of [[0,1],[.1,.78],[.24,.38],[.55,.09],[1,0]])g.addColorStop(t,'rgba(255,255,255,'+a+')');
   p.fillStyle=g;p.fillRect(0,0,128,128);return new T.CanvasTexture(el);
 }
-const palettes=['stone','brick','wood','redroof','brass','slate','greenroof','walnut','moss','portal','window','rose','shelf','scope','lift','rug','chip','compass','leaves','autumn','pine','pink','daisy','ivy','grass','fungi','fruit','lime','bay','cobble','banner','horology','dial','clay','quaywall','mosaic'];
+const palettes=['stone','brick','wood','redroof','brass','slate','greenroof','walnut','moss','portal','window','rose','shelf','scope','lift','rug','chip','compass','leaves','autumn','pine','pink','daisy','ivy','grass','fungi','fruit','lime','bay','cobble','banner','horology','dial','clay','quaywall','mosaic','indigo','bond','ivory','via','die','chrono','cell','register'];
 export const textures=palettes;
 export class Workshop{
   constructor(scene,images,key){
@@ -37,10 +37,10 @@ export class Workshop{
     else{
       const cutout=index>=18&&index<27;
       const matte={vertexColors:true,map:this.tex(name),side:cutout?T.DoubleSide:T.FrontSide,alphaTest:cutout?.45:0};
-      if(['brass','slate','greenroof','walnut'].includes(name)){
+      if(['brass','slate','greenroof','walnut','indigo','bond','ivory','via','die','chrono'].includes(name)){
         m=new T.MeshPhongMaterial({...matte,specular:name==='brass'?0x956e3c:0x463c3b,shininess:26});
       }else m=new T.MeshLambertMaterial(matte);
-      if(['portal','window','rose','scope','lift','chip','fungi','bay','horology','dial'].includes(name)){m.emissiveMap=m.map;m.emissive.setScalar(['rose','scope','chip'].includes(name)?.65:.33)}
+      if(['portal','window','rose','scope','lift','chip','fungi','bay','horology','dial','cell','die','chrono'].includes(name)){m.emissiveMap=m.map;m.emissive.setScalar(['rose','scope','chip'].includes(name)?.65:.33)}
     }
     return this.mats[key]=m;
   }

@@ -2,6 +2,7 @@ import {clear,screen} from './terrain.js';
 import * as T from 'three';
 import {Builder} from './props.js';
 import {fields,finishArena} from './battlefields.js';
+import {silicon} from './silicon.js';
 import {places} from './places.js';
 import {texture,textures,ground,X,Z,PI,TAU,rad} from './materials.js';
 import {daylight,details,wind} from './air.js';
@@ -22,7 +23,7 @@ const themes={
   arena:[0x173f4e,0x92dffd,0x709bbe,0xffdfaf,3.18,1.92]
 };
 export {textures};
-export {maps,screen,X,Z,ground,strideLength,walkable,snap,clear,route} from './terrain.js';
+export {maps,setBridge,screen,X,Z,ground,strideLength,walkable,snap,clear,route} from './terrain.js';
 import {maps} from './terrain.js';
 const vec=(...v)=>new T.Vector3(...v),clamp=T.MathUtils.clamp;
 function particles(a){
@@ -80,7 +81,7 @@ export function create(canvas,img,opts){
     const rim=new T.DirectionalLight(name==='quay'?0xfff6ce:0x88caff,.49);
     rim.position.set(1,2,6);scene.add(rim);
     daylight(a,sun,look);
-    places[name](a);details(a);particles(a);a.finish();
+    places[name](a);details(a);silicon(a);particles(a);a.finish();
     if(name!=='arena'){a.reveal=new T.Vector3();a.partner=new T.Vector3();a.frame={value:0};a.flares=a.scene.children.filter(o=>o.isSprite);a.sunTime={value:0};a.baseLevel={value:0}}
     if(a.reveal)a.scene.traverse(o=>{
       if(!o.isMesh||o.material.isShaderMaterial||o.material.transparent)return;
@@ -90,7 +91,12 @@ export function create(canvas,img,opts){
       o.material.onBeforeCompile=shader=>{
         shader.uniforms.partner={value:a.partner};shader.uniforms.frame=a.frame;shader.uniforms.traveller={value:a.reveal};shader.uniforms.sunTime=a.sunTime;shader.uniforms.baseLevel=a.baseLevel;
         shader.vertexShader='varying vec3 sight, townPos;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
-          sight=mvPosition.xyz;townPos=(modelMatrix*vec4(transformed,1.)).xyz;`);
+          sight=mvPosition.xyz;
+          vec4 objectPos=vec4(transformed,1.);
+          #ifdef USE_INSTANCING
+            objectPos=instanceMatrix*objectPos;
+          #endif
+          townPos=(modelMatrix*objectPos).xyz;`);
         shader.fragmentShader='uniform vec3 traveller,partner;uniform float frame; uniform float sunTime,baseLevel; varying vec3 sight,townPos;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
           vec2 p=sight.xy/sight.z;
           vec2 A=traveller.xy/traveller.z;
@@ -332,7 +338,7 @@ export function create(canvas,img,opts){
     const prior=a;
     aim(name,s,t,dt,combat);
     for(const k of actors.values())k.body.visible=k.shadow.visible=false;
-    for(const f of a.effects)f(t,s);
+    for(const f of a.effects)f(t,s,combat,dt);
     if(close>.001&&a.flares)for(const lamp of a.flares){
       flarePt.copy(lamp.position).applyMatrix4(eye.matrixWorldInverse);
       const d=Math.min(flarePt.distanceTo(a.reveal),flarePt.distanceTo(a.partner));

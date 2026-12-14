@@ -240,6 +240,11 @@ export function resonance(a){
       points[id]=p;
       const screen=p.clone().project(eye);
       labels[id]={x:(screen.x+1)*800,y:(1-screen.y)*450};
+      if(f.aimedIds?.includes(id)){
+        const mesh=actor.body;
+        mesh.getVertexPosition(mesh.geometry.userData.crown,screen).applyMatrix4(mesh.matrixWorld).project(eye);
+        labels[id].crown={x:(screen.x+1)*800,y:(1-screen.y)*450}
+      }
     }
     const impact=points[targets[0]]??points[f.focusId]??source.center;
     const enemy=byId[f.source]||byId.enemy||byId[f.focusId]||source;
@@ -271,20 +276,27 @@ export function resonance(a){
         const phi=speed*4+TAU*i/3;
         star(v(p.x+.48*cos(phi),p.y+(foe.slot?.83:1.46)+.084*sin(phi),p.z+.45*sin(phi)),.122,amber,1.55)
       }
-      if(f.kind==='idle'&&foe.id===f.focusId){
+      if(f.kind==='idle'&&(f.aimedIds?f.aimedIds.includes(foe.id):foe.id===f.focusId)){
         const q=v(p.x,.096,p.z-.18),r=foe.slot?1.02:1.56;
+        const focus=f.aimedIds?.length>1?aqua:amber;
         for(let i=0;i<4;i++){
           const a=speed*.46+i*PI/2;
-          ring(q,r,amber,.057,1.18,true,a,1.22,18);
+          ring(q,r,focus,.057,1.18,true,a,1.22,18);
           ring(q,r*.92,pearl,.024,.88,true,a+.17,.83,12);
         }
-        glow(q,amber,2.9,.35)
+        glow(q,focus,2.9,.35)
       }
     }
     for(const unit of f.units){
       const p=byId[unit.id].center,active=unit.id===f.actor;
       if(unit.guard||f.wall)ward(p,speed,(unit.guard?.67:.27)*(m?1:.41));
-      if(f.kind!=='idle'||!active||!unit.hp)continue;
+      if(f.kind!=='idle')continue;
+      if(f.aimedIds?.includes(unit.id)){
+        const center=v(p.x,.105,p.z-.21);
+        ring(center,.97,mint,.06,1.25,true);
+        glow(center,mint,2.35,.52)
+      }
+      if(!active||!unit.hp)continue;
       const q=v(p.x,.1,p.z-.21),c=({lu:aqua,qi:amber,captain:mint})[unit.id];
       for(let i=0;i<3;i++)ring(q,.84,c,.048,.77,true,i*TAU/3+speed*.76,1.86,22);
       ring(q,.75,c,.026,.62,true);
@@ -342,7 +354,7 @@ export function resonance(a){
         });
       }
     }
-    state={kind:f.kind,tech:f.tech,actor:f.actor,targets,u:f.u,segments:finish(),power:a.hit.intensity,impact:impact.toArray(),protectedHit:!!f.protectedHit};
+    state={kind:f.kind,tech:f.tech,actor:f.actor,targets,aimedIds:f.aimedIds,u:f.u,segments:finish(),power:a.hit.intensity,impact:impact.toArray(),protectedHit:!!f.protectedHit};
   }
   return {draw,label:id=>labels[id||'enemy'],stats:()=>({...state,label:labels[state.targets[0]],labels,actors:actors.stats()})}
 }

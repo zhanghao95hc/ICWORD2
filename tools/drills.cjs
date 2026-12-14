@@ -9,7 +9,10 @@ fs.mkdirSync(dir,{recursive:true});
   const shot=async name=>{await p.waitForTimeout(590);await p.screenshot({path:dir+name+'.jpg',quality:95})};
   const click=id=>p.locator('[data-id='+id+']').click();
   const wait=m=>p.locator('#game[data-mode='+m+']').waitFor({state:'attached'});
-  const action=async id=>{await click(id);await p.waitForFunction(()=>!locked)};
+  const action=async id=>{
+    if(['supply','gate'].includes(id))await click('skills');
+    if(id==='d')await click('attack');
+    await click(id);await click('confirm');await p.waitForFunction(()=>!locked)};
   const slots=()=>p.evaluate(()=>[read('auto'),read('manual')]);
   try{
     await p.goto(web?'http://127.0.0.1:5187/':require('node:url').pathToFileURL(require('node:path').resolve('release/硅海回声.html')).href);
@@ -24,7 +27,7 @@ fs.mkdirSync(dir,{recursive:true});
       assert.equal(await p.locator('.member .lit').count(),9);
       if(i===0){
         await click('link');await action('chop');
-        for(let j=0;j<3;j++)await click('boost');
+        await click('attack');for(let j=0;j<3;j++)await click('boost');
         await action('a');await wait('drillEnd');
         await click('again');await wait('battle');
         assert.equal(await p.evaluate(()=>chosen().life),90);

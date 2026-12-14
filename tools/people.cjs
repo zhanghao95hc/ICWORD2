@@ -39,8 +39,8 @@ try{
         assert(await p.evaluate(()=>window.oldFace===document.querySelector('.portrait')));
       }
       if(id==='captain'){
-        await key('e');await frame('reply',415);
-        await key('e')
+        await frame('reply',415);
+        await key('e');await mode('receiver');await p.locator('[data-id=subtract]').click();await p.locator('[data-id=record]').click()
       }
       for(let i=0;i<6&&await p.locator('[data-mode=talk]').count();i++)await key('e')
     }

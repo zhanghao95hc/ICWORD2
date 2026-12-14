@@ -12,7 +12,7 @@ function put(key,obj){
   try{localStorage.setItem('Echoes.v1.'+key,JSON.stringify(obj));return true}catch{return false}
 }
 const opts={music:56,fx:75,mute:false,motion:true,guides:true,dof:true,quality:true,...read('prefs')};
-const fresh=()=>({v:1,map:'quay',district:3,finds:[],x:746,y:694,dir:3,flip:false,stage:0,pump:0,reserve:'',side:0,coins:24,tonic:2,upgrade:false,seals:[],relay:[],turns:0,elapsed:0});
+const fresh=()=>({v:1,map:'quay',district:3,finds:[],x:746,y:694,dir:3,flip:false,stage:0,checked:false,pump:0,reserve:'',side:0,coins:24,tonic:2,upgrade:false,seals:[],relay:[],study:{},turns:0,elapsed:0});
 let s=fresh(), mode='load',land='overture', actions={}, back=null, selection=0, keys=new Set(), now=0, target=null;
 let toastTime, walkTime=0, walking=false, entering=0, locked=false;
 function saved(slot='auto'){
@@ -27,6 +27,10 @@ function save(slot='auto'){
 function resume(slot){
   const rec=saved(slot);if(!rec)return;
   s={...fresh(),pump:rec.stage>=3||rec.map!=='quay'?4:0,...structuredClone(rec)};
+  // A pre-4.0 completed save already received the ship's answer.
+  if(rec.stage===8&&rec.checked===undefined)s.checked=true;
+  delete s.trialCourses;
+  s.study=validStudy(s);
   if(!rec.district)Object.assign(s,HD.screen(...({quay:[-.6,3.35],lab:[-2,1],pass:[-8.5,3.5],vault:[-7.2,.47],spire:[0,4]})[s.map]));
   toMap(true);toast('已读档 · '+names[s.map]);
 }
@@ -103,13 +107,14 @@ function select(i,silent=false){
     nav.style.setProperty('--slot',[...nav.children].indexOf(set[selection]));
   }
   if(mode==='battle')previewCommand(set[selection]);
+  if(mode==='techniques')viewTechnique(set[selection]);
   if(!silent)sound.play('nav');
 }
 function show(m,html,cmds={},cancel=null,idx=0){
   if(m!==mode)$('toast').classList.remove('on');
   const wasTalk=mode==='talk';
   $('game').classList.toggle('still',!opts.motion);
-  ui.classList.toggle('adjusting',mode===m&&['settings','layout','experiment','report'].includes(m));
+  ui.classList.toggle('adjusting',mode===m&&['settings','layout','experiment','receiver','retest','instrument','techniques','report','study'].includes(m));
   delete ui.dataset.scope;
   mode=m;actions=cmds;back=cancel;ui.innerHTML=html;
   if(opts.motion&&wasTalk&&m==='map')ui.animate([{opacity:0},{opacity:1}],{duration:310,easing:'ease-out'});
@@ -137,13 +142,14 @@ const crest=`<svg class="crest" viewBox="0 0 468 100" aria-hidden="true" fill="n
   <use href="#wire"/><use href="#wire" transform="translate(468) scale(-1 1)"/>
   <g transform="translate(234 50)">${compass}</g></svg>`;
 function title(){
+  drillStudy={};
   land='overture';fade();sound.set('tide');const rec=saved();
   show('title',`<div class="titleShade"></div><section class="title">
     ${crest}<h1>硅海回声</h1><div class="english">ECHOES OF SILICON</div>
     <div class="chapter"><i></i>序 章　·　雾 中 归 航<i></i></div>
     <nav>${btn('new','<span>开始旅程</span>')}${btn('load','<span>继续旅程</span>','',!rec&&!saved('manual'))}${btn('settings','<span>游戏设置</span>')}${btn('drills','<span>战斗演练</span>')}</nav>
-    </section><aside class="tips">${keycap('↑')} ${keycap('↓')} 选择　 ${keycap('Enter')} 确认</aside><small class="version">HD-2D　/　3.8.0</small>`,
-    {new:()=>rec?confirmBox('开始新的旅程','新旅程将覆盖自动存档，手动存档会保留。',startGame,title):startGame(),load:()=>loadMenu(title),settings:()=>settings(title),drills:drillsMenu},null,rec?1:0);
+    </section><aside class="tips">${keycap('↑')} ${keycap('↓')} 选择　 ${keycap('Enter')} 确认</aside><small class="version">HD-2D　/　4.2.1</small>`,
+    {new:()=>rec?confirmBox('开始新的旅程','新旅程将覆盖自动存档，手动存档会保留。',startGame,title):startGame(),load:()=>loadMenu(title),settings:()=>settings(title),drills:openDrills},null,rec?1:0);
 }
 function confirmBox(label,text,yes,no){
   show('question',frame(label,`<p>${text}</p><div class="row">${btn('no','取消')}${btn('yes','确认')}</div>`,'compact'),{yes,no},no);

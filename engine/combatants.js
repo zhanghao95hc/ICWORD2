@@ -92,7 +92,15 @@ function closestVertex(g,[x,y]){
   }
   return index
 }
-function anchor(a,g,point){
+// A sprite's highest pixel may be a wing or tail. These points in the 240 px
+// enemy cells follow the forehead instead, including when a shield breaks.
+const crowns={
+  jelly:[153,8],bug:[164,87],dragon:[177,25],ray:[164,126],
+  crab:[131,92],fish:[150,94],cicada:[141,115],shell:[116,96]
+};
+function anchor(a,g,point,kind,height){
+  const crest=crowns[kind];
+  g.userData.crown=closestVertex(g,crest?[(crest[0]-120)/height,(232-crest[1])/height]:[0,1.09]);
   g.userData.anchor=closestVertex(g,point);
   a.track.push(g);return g
 }
@@ -232,7 +240,7 @@ function guardian(a,art,id){
     const wing=e(Math.abs(x),.112,.621)*(1-barb);
     return [[0,1,2,x<0?3:4],[1-barb-wing,barb-tip,tip,wing]];
   }
-  const geo=anchor(a,relief(0,index,art,depth,weights,null,{size:240,height,base:232}),[x0,y0]);
+  const geo=anchor(a,relief(0,index,art,depth,weights,null,{size:240,height,base:232}),[x0,y0],id,height);
   const p=skin(a,art,id,geo,8);
   const leads=contacts[id].map(point=>closestVertex(geo,point));
   p.pads=leads.map(()=>v());
@@ -311,7 +319,7 @@ function escort(a,sheet,kind){
     }
     return [[0,joint,0,0],[1-w,w,0,0]]
   };
-  const geo=anchor(a,relief(0,4+i,sheet,(x,y)=>.018+mound(x,y-.52,.43,.4,.17),weights,null,{size:240,height,base:232}),point);
+  const geo=anchor(a,relief(0,4+i,sheet,(x,y)=>.018+mound(x,y-.52,.43,.4,.17),weights,null,{size:240,height,base:232}),point,kind,height);
   const p=skin(a,sheet,kind,geo,7);
   p.pads=[p.socket];
   p.draw=(f,t,yaw,col,slot)=>{

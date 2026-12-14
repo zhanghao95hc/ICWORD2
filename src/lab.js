@@ -18,15 +18,15 @@ function sample(i=0,msg=''){
   const reason=['三千赫兹被读成一千赫兹。请提高采样率。','刚好两倍时，这组采样点全落在零点。再快一些。','','信号清晰，但功耗超出电池预算。降低一档。'][i];
   const check=()=>{
     if(i!==2){sound.play('error');sample(i,reason);select(4,true);return}
-    sound.play('save');talk([['lu','每秒八千次，九毫瓦。三短一长，终于能听清了。'],['qi','还差一步。芯片台上有四位逐次逼近电路，用它给灯塔设个亮灯阈值。']],()=>update(4,'采样时钟已锁定 · 8 kS/s'));
+    sound.play('save');talk([['lu','每秒八千次，九毫瓦。三短一长，终于能听清了。'],['qi','还差一步。芯片台上存着最弱一次船钟的幅度，0.68 伏。用四位逐次逼近，找出不会漏掉它的最高亮灯阈值。']],()=>update(4,'采样时钟已锁定 · 8 kS/s'));
   };
-  const choose=Object.fromEntries(rates.map((_,j)=>['rate'+j,()=>sample(j)]));
+  const choose=Object.fromEntries(rates.map((_,j)=>['rate'+j,()=>{sample(j);listen([1000,0,3000,3000][j])}]));
   show('experiment',frame('示波器　·　消除混叠',`<div class="experiment">
   <div class="legend"><span>输入　3 kHz 正弦波</span><b>● 采样点　┄ 理想重建</b><span>时窗　1 ms</span></div>
   ${wave(rate)}
   <p>采样率应高于最高频率的两倍，同时功耗不超过 <b>9 mW</b>。当前功耗　<b class="${watts>9?'red':''}">${watts} mW</b></p>
   <div class="row">${rates.map((r,j)=>btn('rate'+j,r+' kS/s',i===j?'chosen':'')).join('')}</div>
-  <div class="feedback ${msg?'red':''}">${msg||'切换采样时钟，观察波形后写入。'}</div>
+  <div class="feedback ${msg?'red':''}">${msg||'三短一长　·　切档试听　·　'+['1 kHz 退潮','本题初相下取样全为零','3 kHz 归航','3 kHz 归航'][i]}</div>
   <div class="row">${btn('write','写入时钟')}${btn('back','离开仪器')}</div></div>`,'bench'),
   {...choose,write:check,back:()=>toMap()},()=>toMap(),i);
 }
@@ -38,8 +38,8 @@ function sar(bit=0,code=0,history=[],msg=''){
     sound.play('tick');
     if(bit===3){
       talk([['lu','结果是 1010，阈值 0.625 伏。再多一格就是 0.6875 伏，会漏掉这艘船。'],
-        ['qi','我把新参数写进了芯片。栈桥断了电，得按初相、中相、末相的顺序重启晶柱。'],
-        ['lu','带上修复液。走，升降梯在右边。']],()=>update(5,'芯片校准完成 · 升降梯已开启'));return;
+        ['qi','工坊已暂存阈值寄存器的值。送往塔顶的栈桥断了电，得先接东岸初相，再接西桥中相，最后去北台接末相。'],
+        ['lu','这是送电顺序。等三路都通了，要让三只钟跟着同一个源走。去东梯！']],()=>update(5,'芯片校准完成 · 升降梯已开启'));return;
     }
     sar(bit+1,result,[...history,yes?'1':'0']);
   }

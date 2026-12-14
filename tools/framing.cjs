@@ -27,7 +27,7 @@ const sources=require('esbuild').buildSync({
         const report={pic,top:900,bottom:0,left:1600,right:0,frames:0,below:0,above:0,steps:0};
         const members=membersAt(7);
         const skills=members.flatMap(id=>[...specialists[id].moves,specialists[id].signature].map(({tech:t,field,cost})=>[
-          field?(['rtl','backend','verify','adc'].includes(field)?'digital':'analog'):t==='gate'?'guard':t==='supply'?'heal':'sync',
+          t==='sync'?'sync':t==='gate'?'guard':t==='supply'?'heal':(['rtl','backend','verify','custom'].includes(field)?'digital':'analog'),
           field&&!cost?4:t==='sync'?2:1,false,id,t]));
         const foes=formation(enemies.findIndex(e=>e.pic===pic));
         for(const [kind,count,guard,actor='lu',tech=pic,partner] of [...skills,

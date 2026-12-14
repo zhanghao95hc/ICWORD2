@@ -221,7 +221,7 @@ function render(ts){
   const dt=Math.min(.05,now-lastFrame);lastFrame=now;
   if(!document.hidden){
     if(mode==='map')move(dt);
-    if(!['load','title','drills','crew','report','loadMenu','settings','end','journal','chart','help','question'].includes(mode))s.elapsed+=dt;
+    if(!['load','title','drills','crew','report','techniques','study','loadMenu','settings','end','journal','chart','netlist','inspection','help','question'].includes(mode))s.elapsed+=dt;
     scenery(opts.motion?now:0,dt);revealScene();
   }
   requestAnimationFrame(render);

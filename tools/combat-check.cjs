@@ -23,7 +23,13 @@ fs.mkdirSync(dir,{recursive:true});
     hp:b.members.map(u=>u.hp),bp:b.members.map(m=>m.bp),used:b.members.map(m=>m.used),
     gated:b.foes.map(f=>f.gated),turn:b.turn,target:b.target,active:b.active,wall:b.wall,mode,tonic:b.tonic
   }));
-  const play=async id=>{await click(id);await page.waitForFunction(()=>!locked);return state()};
+  const play=async id=>{
+    if(['wave','gate'].includes(id))await click('skills');
+    if(['a','d'].includes(id)&&await page.locator('[data-id=attack]').count())await click('attack');
+    if(!id.startsWith('care'))await click(id);
+    else assert.equal(await page.locator('[data-id='+id+']').getAttribute('aria-pressed'),'true');
+    if(id!=='guard')await click('confirm');
+    await page.waitForFunction(()=>!locked);return state()};
   try{
     await page.goto(pathToFileURL(path.resolve('release/硅海回声.html')).href);
     await page.locator('[data-mode=title]').waitFor();
@@ -58,11 +64,13 @@ fs.mkdirSync(dir,{recursive:true});
       log[ids[3]]=frames;console.log('poses OK',ids)
     }
     await setup(2);
+    await click('attack');await click('boost');await click('d');
     await click('mark2');assert.equal((await state()).target,2);
     await page.keyboard.press('e');assert.equal((await state()).target,0);
     await page.keyboard.press('q');assert.equal((await state()).target,2);
-    await click('foe1');await click('boost');await page.keyboard.press('Tab');
-    const single=await play('d');
+    await click('foe1');await page.keyboard.press('Tab');
+    await click('confirm');await page.waitForFunction(()=>!locked);
+    const single=await state();
     assert.deepEqual(single.life,[423,82,45]);assert.deepEqual(single.shield,[6,2,1]);
     await page.keyboard.press('3');const gate=await play('gate');
     assert.deepEqual(gate.gated,[false,false,true]);
@@ -93,8 +101,9 @@ fs.mkdirSync(dir,{recursive:true});
     await page.evaluate(()=>{b.foes[0].life=1;battleMenu()});
     const dead=await play('d');
     assert.equal(dead.mode,'battle');assert.equal(dead.target,1);assert.equal(dead.life[0],0);
-    await page.keyboard.press('q');assert.equal((await state()).target,2);
+    await click('attack');await click('a');await page.keyboard.press('q');assert.equal((await state()).target,2);
     assert.ok(await page.locator('[data-id=foe0]').isDisabled());
+    await page.keyboard.press('Escape');await page.keyboard.press('Escape');
     await page.evaluate(()=>{b.foes[1].life=b.foes[2].life=1;battleMenu()});
     assert.equal((await play('wave')).mode,'won');
     await setup(2,{turn:3,rescue:true});
@@ -102,7 +111,7 @@ fs.mkdirSync(dir,{recursive:true});
     await play('a');await play('a');const rescue=await play('a');assert.equal(rescue.hp[0],1);
     await setup(2);
     await page.evaluate(()=>{b.members[0].hp=0;b.active=1;battleMenu()});
-    await click('heal');const revived=await play('care0');assert.equal(revived.hp[0],65);assert.equal(revived.tonic,1);assert.equal(revived.active,2);
+    await click('items');await click('heal');const revived=await play('care0');assert.equal(revived.hp[0],65);assert.equal(revived.tonic,1);assert.equal(revived.active,2);
     assert.ok(await page.locator('[data-id=unit0]').isDisabled());
     assert.deepEqual(errors,[]);
     Object.assign(log,{single,gate,reply,spectrum,fanout,clamp,combo,buck,chop,dead,rescue,revived});

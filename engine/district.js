@@ -13,12 +13,13 @@ export function fence(a,x,z,z2,y=0,h=.65){
 }
 export function decks(a,start=0){
   for(const t of maps[a.key].tiles.slice(start)){
+    if(t.moving)continue;
     const {l,n,r,b,h,end,mat}=t,w=r-l,d=b-n,x=(r+l)/2,z=(b+n)/2;
     const timber=mat==='wood'||mat==='walnut',stone=mat==='moss'?'moss':a.key==='quay'?'quaywall':'brick';
     if(h===end){
       const thick=timber?.28:a.key==='spire'?h+5.65:a.key==='quay'?h+1.65:2.72;
       a.box(x,h-thick/2-.019,z,w,thick,d,timber?'wood':stone,no,[Math.ceil(w/3),Math.ceil(thick/3)]);
-      a.floor(x,z,w,d,mat,w/(timber?3:3.6),d/(timber?2.8:3.6),h);
+      a.floor(x,z,w,d,mat,mat==='indigo'?Math.ceil(w/2.6):w/(timber?3:3.6),mat==='indigo'?Math.ceil(d/2.6):d/(timber?2.8:3.6),h);
       a.box(x,h-.12,b-.01,w,.21,.14,timber?'wood':stone,no,[w/2,1]);
       if(timber)for(const side of [l+.18,r-.18]){
         a.box(side,h-.19,z,.17,.33,d+.12,'wood',no,[1,d/2.5]);
@@ -65,11 +66,11 @@ export function facade(a,x,y,z,w,d,style,levels=2){
     for(const v of [z,mid,z-d])a.box(sx+k*.07,y+H*.5,v,.19,H,.19,'wood',no,[1,3]);
     for(let j=0;j<3;j++){
       const v=z-d*(j+.5)/3;
-      a.panel(sx+k*.126,y+1.6,v,1.21,1.76,'window',[0,k*PI/2,0])
+      a.panel(sx+k*.126,y+1.6,v,1.21,1.76,style==='pump'?'cell':'window',[0,k*PI/2,0])
     }
     const u=x+k*(half+1)*.49;
     a.box(u,y+1.56,z+.14,half-1.1,2.4,.16,'wood');
-    a.panel(u,y+1.6,z+.231,half-1.27,2.2,shop?'horology':'window');
+    a.panel(u,y+1.6,z+.231,half-1.27,2.2,style==='pump'?'cell':style==='lab'?'die':custom?'register':shop?'horology':'window');
     a.box(u,y+.57,z+.34,half-1.06,.19,.56,'wood');
     for(let j=-1;j<=1;j++)a.plant(u+j*.52,y+.75,z+.61,.74,(j===0||!shop)?'pink':'ivy',false);
     a.box(u,y+2.82,z+.4,half-.69,.14,1.06,roof,[.45,0,0],[1.8,1]);
@@ -211,7 +212,7 @@ export function quay(a){
   for(const k of [-1,1]){
     a.box(k*5.12,.021,.94,6.1,.024,.033,gold);
     for(const v of [-2.54,4.54])for(let i=0;i<6;i++)a.floor(k*(2.78+i*1.65),v,1.65,.47,'mosaic',4,1,.019);
-    a.rail(k<0?-13:2.03,k<0?-2.03:13,4.99,0,false,.61);
+    for(const [p,q] of [[2.03,3.85],[6.1,13]])a.rail(k<0?-q:p,k<0?-p:q,4.99,0,false,.61);
     a.lantern(k*2.37,0,4.84,1,1.65,true);
     a.pot(k*3.08,4.7,.92,k<0?'pink':'daisy');
     a.lantern(k*2.4,0,-2.64,1,2.16,true);
@@ -227,7 +228,7 @@ export function quay(a){
     for(let i=0;i<11;i++){
       const u=i*2.39,dx=Math.cos(u),dz=Math.sin(u);
       a.plant(k*7.21+dx*.81,.52,1.23+(k<0?1.32:0)+dz*.81,.76,i%3?'pink':'leaves',false);
-      a.plant(k*(2.49+.98*i),-.12,5.21,1.14+a.r()*.75,i%4?'ivy':'daisy',false)
+      if(i<2||i>3)a.plant(k*(2.49+.98*i),-.12,5.21,1.14+a.r()*.75,i%4?'ivy':'daisy',false)
     }
     fence(a,k*13,-3,4.69);fence(a,k*13,-13.9,-8.1,2.4);
     a.rail(k<0?-8.9:2.29,k<0?-2.29:8.94,-8.1,2.4,true,.56)
@@ -245,8 +246,8 @@ export function quay(a){
   a.barrel(6.88,10.04);a.barrel(6.21,10,.91);
   for(const u of [-1.9,1.9])for(const z of [5.31,7.49,10.37])post(a,u,0,z,.81);
   a.lantern(-1.84,0,10.22,.94,1.18,true);
-  a.rail(2.24,7.53,7.46,0,true,.49);
-  for(const [x,z,m] of [[-5.24,7.48,true],[4.62,12.42,false],[10.31,8.44,true],[-9.75,10.24,false]])boat(a,x,z,m);
+  for(const k of [-1,1])fence(a,k*7.54,7.45,10.56,0,.45);
+  for(const [x,z,m] of [[-5.61,12.61,true],[4.62,12.42,false],[10.31,8.44,true],[-9.75,10.24,false]])boat(a,x,z,m);
   garland(a,-2.78,2.78,4.73,-5.95);
   garland(a,8.11,13.42,3.81,-2.81);
   garland(a,-13.27,-8.47,4.42,-2.21);
@@ -284,8 +285,10 @@ export function forest(a){
     a.rail(k<0?-11.98:5.14,k<0?-5.14:11.98,7.93,0,true,.6);
     a.rail(k<0?-12:4.1,k<0?-11.01:6.55,-6,2.1,true,.52);
     a.rail(k<0?-7.29:10.11,k<0?-4.1:12,-6,2.1,true,.52);
-    fence(a,k*11.91,-1.95,7.8);fence(a,k*5.12,-1.91,4.47);
-    a.tree(k*11.21,6.57,4.86,k>0?'autumn':'pine');
+    if(k===1){fence(a,11.91,-1.95,2.55);fence(a,11.91,4.91,7.8)}
+    else fence(a,k*11.91,-1.95,7.8);
+    fence(a,k*5.12,-1.91,4.47);
+    a.tree(k*11.21,k>0?7.65:6.57,k>0?2.41:4.86,k>0?'autumn':'pine');
     a.tree(k*11.62,-1.47,5.29,k<0?'autumn':'leaves');
     a.tree(k*11.84,-10.44,6.39,k<0?'leaves':'autumn',2.1);
     a.tree(k*3.29,-15.6,4.91,'leaves',3.55);
@@ -301,9 +304,14 @@ export function forest(a){
       const x=k*(5.28+i*.57);
       a.plant(x,.18,8.08,.82+a.r()*.87,i%3?'leaves':'fungi',false);
       a.plant(x,2.11,-5.88,.97+a.r()*.67,i%4?'ivy':'pink',false);
-      a.plant(k*12.14,.48,-1.81+i*.77,1.39,i%3?'grass':'fungi')
+      if(k<0||i<6||i>8)a.plant(k*12.14,.48,-1.81+i*.77,1.39,i%3?'grass':'fungi')
     }
-    for(let i=0;i<5;i++)a.tree(k*(13.36+a.r()*2),-10+i*4.5,5+a.r()*4,i%2?'leaves':'pine',-1);
+    for(let i=0;i<5;i++){
+      const x=k*((k===1&&i>=3?22.85:13.36)+a.r()*2),z=-10+i*4.5;
+      a.tree(x,z,5+a.r()*4,i%2?'leaves':'pine',-1);
+      a.cyl(x,-2,z,1.94,3.24,'moss',1.25,9);
+      a.cyl(x+.86,-2.06,z+.67,1.26,1.95,'moss',.72,7)
+    }
     a.column(k*1.93,-15.19,3.13,.31,'moss',3.55)
   }
   for(const k of [-1,1]){
@@ -341,7 +349,7 @@ export function forest(a){
   }
   a.arch(0,6.57,-15.19,1.92,'moss');
   for(let j=-4;j<5;j++)a.plant(j*.42,6.54+Math.sqrt(3.6-j*j*.175),-14.92,1.33+a.r(),'ivy',false);
-  a.rail(-5,5,4.58,0,true,.57);a.rail(-5,5,7.14,0,true,.52);a.rail(-4,4,-6.51,2.1,true,.53);
+  a.rail(-5,-1.85,4.58,0,true,.57);a.rail(1.85,5,4.58,0,true,.57);a.rail(-5,5,7.14,0,true,.52);a.rail(-4,4,-6.51,2.1,true,.53);
   for(const [i,[x,z,y]] of [[-7.72,-9.76,2.1],[0,-15.35,3.55],[6.04,-.45,0]].entries()){
     a.column(x,z,1.13,.29,'brick',y);const gem=a.gem(x,y+1.94,z,.344);
     const light=a.lamp(x,y+1.52,z+.17,0x3dfaff,5,3);
@@ -373,19 +381,19 @@ export function interior(a){
   a.box(0,4.76,-5.73,12.68,.28,.57,'wood',no,[4,1]);
   for(let i=-2;i<=2;i++){
     const x=i*2.35;
-    a.panel(x,2.42,-5.81,2.31,4.52,Math.abs(i)===1?'window':clock?'horology':'shelf',no,[1,2]);
+    a.panel(x,2.42,-5.81,2.31,4.52,Math.abs(i)===1?'window':clock?'horology':'register',no,[1,2]);
     a.column(x-1.14,-5.68,5,.128,'wood');
     a.box(x,.44,-5.29,2.33,.89,1.14,'walnut');
     if(i%2)a.lantern(x,1.18,-4.97,.91,0,true);
   }
-  a.put(new T.CircleGeometry(1.65,40),clock?'dial':'compass',0,3.39,-5.44);
+  a.put(new T.CircleGeometry(1.65,40),clock?'chrono':'die',0,3.39,-5.44);
   a.hoop(0,3.39,-5.39,1.68,.11,gold);
   a.glow(0,3.39,-5.3,0xffb639,4,.42);
-  a.floor(0,.89,3.16,4.19,clock?'rug':'mosaic',1,2,.021);
+  a.floor(0,.89,3.16,4.19,clock?'rug':'indigo',1,2,.021);
   a.floor(0,6.56,3.61,2.4,'rug',1,1,-.882);
   for(const k of [-1,1]){
     a.box(k*6.27,2.08,-1.57,.58,5.33,9.45,'wood',no,[3,2]);
-    for(let i=0;i<4;i++)a.panel(k*5.97,1.88,-4.73+i*2.15,2.19,3.71,i%2?'shelf':'bay',[0,-k*PI/2,0]);
+    for(let i=0;i<4;i++)a.panel(k*5.97,1.88,-4.73+i*2.15,2.19,3.71,i%2?(clock?'horology':'register'):'bay',[0,-k*PI/2,0]);
     a.column(k*5.83,2.64,4.77,.27,'wood');
     a.lantern(k*1.82,.06,2.94,1,1.37,true);
     a.rail(k<0?-6:1.71,k<0?-1.71:6,3,0,true,.61);

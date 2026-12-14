@@ -20,13 +20,16 @@ await p.goto(pathToFileURL(path.resolve('release/硅海回声.html')).href);
 await mode('title');await key('Enter');await talk();
 await p.locator('[data-point=clock]').click();await arrived('白昼钟表铺');
 await go('调查半张图纸');await talk();await snap('diagram');
-await go('上弦的齿轮');await talk();
+async function readBench(label,image){
+  await go(label);await mode('instrument');await key('e');await key('e');await snap(image);await key('e');await talk()
+}
+await readBench('上弦的齿轮','divider');
 await key('j');await p.locator('[data-id=save]').click();
 await p.reload();await mode('title');await key('Enter');await p.locator('[data-id=manual]').click();
 await arrived('白昼钟表铺');await go('返回潮汐港');await arrived('潮汐港');
 await go('旧海关');await arrived('旧海关');await go('调查半张图纸');await talk();
 await p.locator('.mapControls span').filter({hasText:'42'}).waitFor();
-await go('重读旧图纸');await talk();
+await readBench('清点航海簿','tickets');await go('重读旧图纸');await talk();
 await p.locator('.mapControls span').filter({hasText:'42'}).waitFor();
 await key('j');await p.getByText('旧图纸 2/2',{exact:false}).waitFor();await snap('collected');await key('Escape');
 await go('返回潮汐港');await arrived('潮汐港');

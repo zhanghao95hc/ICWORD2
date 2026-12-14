@@ -42,8 +42,8 @@ h1{font:132px/1.15 'STXingkai','STKaiti','KaiTi',serif;letter-spacing:7px;backgr
 .panel p{font-size:24px;line-height:1.8;color:#f7edd8;margin:19px 0 25px}
 .panel p.note{font-size:19px;color:#b4c4c2}
 .panel p .ic,.panel b{color:var(--gold)}
-.panel button,.epilogue button,.commands button,.retreat{border:1px solid #c9b6826e;background:#132f3aab;padding:14px 26px;font:25px var(--body);transition:background .1s}
-.panel button.sel,.epilogue button.sel,.commands button.sel,.retreat.sel{border-color:#ffe49b;box-shadow:inset 0 0 0 3px #14252a9e,0 0 14px #ffcd641a;background:linear-gradient(100deg,#765134,#493822);color:#fff4d4}
+.panel button,.epilogue button,.commands button{border:1px solid #c9b6826e;background:#132f3aab;padding:14px 26px;font:25px var(--body);transition:background .1s}
+.panel button.sel,.epilogue button.sel,.commands button.sel{border-color:#ffe49b;box-shadow:inset 0 0 0 3px #14252a9e,0 0 14px #ffcd641a;background:linear-gradient(100deg,#765134,#493822);color:#fff4d4}
 .panel button.chosen{color:var(--aqua);border-bottom:4px solid var(--aqua)}
 .row,.slot,.setting{display:flex;justify-content:space-between;align-items:center;gap:15px}
 .row button{flex:1;white-space:nowrap}
@@ -58,7 +58,7 @@ h1{font:132px/1.15 'STXingkai','STKaiti','KaiTi',serif;letter-spacing:7px;backgr
 .journal p{font-size:21px;margin:11px 0 26px}
 .journal button{font:28px var(--serif);letter-spacing:4px}
 #game[data-mode="map"] #ui{background:linear-gradient(#04111d87,transparent 18%,transparent 84%,#030f18bf),radial-gradient(ellipse,#08142500 56%,#0a101c39 100%)}
-.mapHeader,.mapControls,.readout,.combatLog,.turn{position:absolute;background:linear-gradient(90deg,#071822e8,#0b222ee0 75%,transparent);text-shadow:0 2px 3px #030b10}
+.mapHeader,.mapControls,.readout,.turn{position:absolute;background:linear-gradient(90deg,#071822e8,#0b222ee0 75%,transparent);text-shadow:0 2px 3px #030b10}
 .mapHeader{left:0;top:28px;padding:11px 106px 15px 43px;min-width:439px}
 .place{font:36px var(--serif);letter-spacing:6px;color:#fff4d5}
 .place .ic{font-size:27px;color:var(--gold);margin-right:10px}
@@ -134,7 +134,7 @@ h1{font:132px/1.15 'STXingkai','STKaiti','KaiTi',serif;letter-spacing:7px;backgr
 @keyframes arrive{from{opacity:.01;transform:translateY(14px)}}
 @keyframes blink{50%{opacity:.3}}
 @keyframes bob{50%{transform:translateY(-6px) rotate(45deg)}}
-.battleShade{background:linear-gradient(#020e18aa,transparent 23%,transparent 58%,#020e18ed),radial-gradient(ellipse,transparent 53%,#02091477)}
+.battleShade{background:linear-gradient(#020e18aa,transparent 23%,transparent 68%,#020e18ce),radial-gradient(ellipse,transparent 53%,#02091477)}
 .turn{left:50%;top:33px;transform:translateX(-50%);font:27px var(--serif);color:#ffe5ad;letter-spacing:3px;padding:12px 65px;background:linear-gradient(90deg,transparent,#04151aeb 18%,#04151aeb 82%,transparent)}
 .readout{top:31px;width:465px;font-size:22px;padding:16px 25px 19px;border-top:1px solid #eec57e;border-bottom:1px solid #eec57e;background:linear-gradient(110deg,#071820eb,#112930ec)}
 .enemy{left:58px}.party{right:58px}
@@ -149,15 +149,11 @@ h1{font:132px/1.15 'STXingkai','STKaiti','KaiTi',serif;letter-spacing:7px;backgr
 .gem{background:#071219;border:1px solid #d8b779;width:17px;height:17px;transform:rotate(45deg);margin-right:14px}
 .gem.lit{background:#e59d3c;box-shadow:0 0 7px #ffae55}
 .gem.spending{background:#81fff4;box-shadow:0 0 10px #5eeedd}
-.commands,.combatLog{bottom:38px;position:absolute;height:212px;border:1px solid #bf9e67;box-shadow:0 3px 24px #0005;background:linear-gradient(110deg,#071923ef,#102733ee)}
+.commands{bottom:38px;position:absolute;height:212px;border:1px solid #bf9e67;box-shadow:0 3px 24px #0005;background:linear-gradient(110deg,#071923ef,#102733ee)}
 .commands{right:58px;width:850px;display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:12px}
 .commands .skill{display:flex;align-items:center;padding:12px 19px;gap:16px;text-align:left;font-size:25px}
 .skill svg{font-size:32px;color:#ffe29a}
 .skill small{display:block;font-size:18px;line-height:1.45;color:#c4d4d2;margin-top:4px}
-.combatLog{left:58px;padding:23px 30px;width:608px}
-.combatLog>div{color:var(--gold);font:28px var(--serif);letter-spacing:3px}
-.combatLog p{font-size:22px;line-height:1.7;margin:14px 0}
-.retreat{position:absolute;bottom:12px;right:20px;font:18px var(--body);padding:6px 18px;color:#f0d7aa}
 .techName{position:absolute;top:112px;left:50%;transform:translateX(-50%);padding:9px 63px 12px;font:27px var(--serif);color:#bffff5;letter-spacing:4px;text-shadow:0 2px 4px #000;background:linear-gradient(90deg,transparent,#051e29ed 19% 81%,transparent)}
 .techName.hostile{color:#ffcb93}
 .techName:before,.techName:after{content:"";position:absolute;left:5%;width:90%;height:1px;top:0;background:linear-gradient(90deg,transparent,currentColor,transparent)}
@@ -216,10 +212,6 @@ h1{font:132px/1.15 'STXingkai','STKaiti','KaiTi',serif;letter-spacing:7px;backgr
 .points strong{margin-left:auto;color:#ffb297;font:16px var(--body);background:#270f13bb;padding:0 4px}
 .enemy.readout{width:506px;left:43px}.enemy .sub{font-size:20px}.enemy .sub strong{font-size:19px}
 .enemy .shieldInfo{display:flex;align-items:center}
-.combatLog{padding:19px 25px}
-.combatLog>div small{margin-left:28px;font:19px var(--body);letter-spacing:1px;color:#e3d5ae}
-.combatLog p{margin:10px 0;line-height:1.55}
-.combatLog>small{position:absolute;bottom:20px;left:26px;font:17px var(--body);color:#94c9c9}
 .commands{z-index:1}
 .commands .skill{gap:12px;padding:10px 15px}
 .skill small{font-size:17px}
@@ -259,20 +251,12 @@ h1{font:132px/1.15 'STXingkai','STKaiti','KaiTi',serif;letter-spacing:7px;backgr
 .foeCard .weakness{color:var(--gold);font-size:17px;font-variant-numeric:tabular-nums}
 .weakness svg{margin-right:7px}
 .foeCard small{display:block;color:#cbdddc;font-size:16px;line-height:1.5;margin-top:2px}
-.pickFoe{position:absolute;transform:translate(-50%,-50%);color:#fff1c7}
-.pickFoe i{position:absolute;left:50%;top:-23px;transform:translate(-50%,-50%);display:grid;place-items:center;background:#081e2dda;border:1px solid #cfb78f99;font:bold 17px Georgia;width:27px;height:27px;border-radius:50%;box-shadow:0 2px 4px #04131b99}
-.pickFoe:hover i,.pickFoe.aimed i{background:linear-gradient(#fff5b8,#eaa43f);color:#32190f;border:1px solid #fff7ce;box-shadow:0 0 12px #ffd878ad}
-.pickFoe.aimed i:after{position:absolute;content:'';top:29px;left:4px;border:9px solid transparent;border-top:10px solid #ffdd8d;filter:drop-shadow(0 2px 2px #271506)}
 #ui.resolving .targets{display:none}
-#ui.resolving .commands{opacity:.55;transition:opacity .15s}
-.commands{right:43px;width:975px;grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr}
-.commands.subMenu{grid-template-columns:repeat(2,1fr)}
+#ui.resolving .commands{opacity:0;pointer-events:none}
+.commands{right:43px;width:975px;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr}
 .commands .skill{padding:9px 11px;gap:10px;font-size:24px}
 .commands .skill svg{font-size:27px;flex-shrink:0}
 .commands .skill small{font-size:16px;letter-spacing:0}
 .commands .skill[data-id=link] svg{color:#91fbec}
-.combatLog{left:43px;width:522px;padding:17px 20px}
-.combatLog p{font-size:20px;line-height:1.49;margin:8px 0}
-.combatLog>small{left:20px;font-size:16px;letter-spacing:0}
 .techName{top:165px;font-size:23px;padding:7px 55px 10px;pointer-events:none;white-space:nowrap}
 .damage{font-size:43px}

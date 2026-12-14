@@ -21,7 +21,7 @@ fs.mkdirSync(dir,{recursive:true});
       if(save)await p.waitForTimeout(320);
       const issues=await p.evaluate(()=>{
         const bounds=document.querySelector('#game').getBoundingClientRect(),bad=[];
-        for(const node of document.querySelectorAll('.panel,.panel button,.title nav,.mapHeader,.mapControls,.leaders,.textbox,.member,.foeCard,.skill,.skill span,.combatLog,.journal article,.pouch,.gear,.epilogue .row')){
+        for(const node of document.querySelectorAll('.panel,.panel button,.title nav,.mapHeader,.mapControls,.leaders,.textbox,.member,.foeCard,.skill,.skill span,.battlePanel,.forecastLine,.forecastBar,.battleTabs,.commands,.journal article,.pouch,.gear,.epilogue .row')){
           const r=node.getBoundingClientRect();
           if(r.width&&((r.left<bounds.left-1||r.right>bounds.right+1||r.bottom>bounds.bottom+1||r.top<bounds.top-1)
             ||node.scrollWidth>node.clientWidth+2||node.scrollHeight>node.clientHeight+2))bad.push([node.className,node.innerText.slice(0,24),node.scrollWidth-node.clientWidth,node.scrollHeight-node.clientHeight]);
@@ -30,7 +30,7 @@ fs.mkdirSync(dir,{recursive:true});
           const one=document.querySelector(a)?.getBoundingClientRect(),two=document.querySelector(b)?.getBoundingClientRect();
           if(one&&two&&one.left<two.right&&one.right>two.left&&one.top<two.bottom&&one.bottom>two.top)bad.push([a,b]);
         };
-        hits('.mapHeader','.mapControls');hits('.combatLog p','.combatLog>small');hits('.combatLog>small','.retreat');hits('.line','.next');
+        hits('.mapHeader','.mapControls');hits('.battlePanel','.commands');hits('.battlePanel','.forecastBar');hits('.battleTabs','.forecastLine');hits('.line','.next');
         return bad
       });
       if(save||issues.length)await p.screenshot({path:dir+name+'.jpg',quality:95});
@@ -77,21 +77,23 @@ fs.mkdirSync(dir,{recursive:true});
     await p.locator('.foeCard').first().waitFor();
     await p.waitForTimeout(600);
     await check('battle');
-    await key('e');const lock=await p.evaluate(()=>b.target);
+    await control('attack').click();await control('a').click();await key('e');await check('aim');
+    await key('Escape');await key('Escape');const lock=await p.evaluate(()=>b.target);
     const scope=async(id,value)=>{
       await control(id).hover();
       assert.equal(await p.locator('#ui').getAttribute('data-scope'),value,id);
       assert.equal(await p.evaluate(()=>b.target),lock);
     };
-    await scope('wave','all');await scope('a','');
+    await control('skills').click();await scope('wave','all');await key('Escape');
+    await control('attack').click();await scope('a','');await key('Escape');
     await control('link').click();await scope('chop','all');await check('link');
     await scope('interleave','');await key('Escape');
-    await key('2');await scope('supply','party');await check('supply');
+    await key('2');await control('skills').click();await scope('supply','party');await check('supply');
     await p.evaluate(()=>{b.members[2].hp-=31;battleMenu()});
-    await control('heal').click();await scope('care2','care2');
+    await key('Escape');await control('items').click();await control('heal').click();await scope('care2','care2');
     assert.equal(await control('unit2').getAttribute('data-gain'),'+31');
     await check('heal');
-    await key('Escape');await key('3');
+    await key('Escape');await key('Escape');await key('3');
     assert.equal(await p.locator('.member[data-gain]').count(),0);
     await check('timing');
     await p.setViewportSize({width:1152,height:864});

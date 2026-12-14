@@ -26,36 +26,32 @@ function inspectLog(){
     ['captain','昨晚西堤进了水。泵一停，孩子们就得睡在齐膝深的水里。是我让他们开泵的。'],
     ['lu','我签字时只测了平稳供电。真到水涨起来，水泵和灯塔得挤在同一根电缆上。这个工况我漏了。'],
     ['captain','如果再来一次，我还是会拉下手柄。'],
-    ['lu','那就让你能放心拉。给灯塔补一组储能电容，把启动那两毫秒撑过去。']
+    ['lu','那就让你能放心拉。把灯塔板上原有的一百微法换成更大的储能电容，把启动那两毫秒撑过去。']
   ],()=>pumpStep(1,'记录已抄入手记 · 去东侧电容柜'));
 }
-function bank(index=1,error=''){
+function bank(index=1,error='',previous=0){
   const values=[47,100,220,470],cap=values[index],mv=8000/cap;
-  const graph=`<svg viewBox="0 0 840 182" class="droop" aria-label="两毫秒内的电源跌落">
-  <path stroke="#52717b" stroke-width="1" fill="none" d="M42 18V155H805M42 29H805M42 77H805M42 103H805M42 129H805M231 18V155M420 18V155M609 18V155"/>
-  <path stroke="#ff996e" stroke-dasharray="6 6" d="M42 64H805"/>
-  <path stroke="#5de8d7" stroke-width="4" fill="none" d="M42 29H231L609 ${29+mv*.7} Q640 29 735 29H805"/>
-  <g fill="#d7ebe5" font-size="14"><text x="224" y="174">0</text><text x="598" y="174">2 ms</text><text x="53" y="55" fill="#ffa68d">跌落上限 50 mV</text></g></svg>`;
+  const graph=pumpTrace(cap,4,previous);
   const write=()=>{
     if(mv>50||cap>250){
-      sound.play('error');bank(index,mv>50?'压降过大。换大一档电容，减缓电压下降。':'容量超出空间限制。选择装得下的规格。');select(4,true);return
+      sound.play('error');bank(index,mv>50?'压降过大。换大一档电容，减缓电压下降。':'容量超出空间限制。选择装得下的规格。',previous);select(4,true);return
     }
     sound.play('save');
-    talk([['lu','最低点只掉了 36.4 毫伏。拉下手柄吧！'],['captain','泵转起来了。可是……那道紫光在往闸里钻！'],['lu','逆流鳐！供电压降和纹波混叠缠在了一起。它每次反击都会换一种故障，留意左上角。']],()=>pumpStep(2,'稳定供电 · 迎战逆流鳐'));
+    talk([['lu','掉了 36.4 毫伏，灯没灭！可下面这排采样灯，还是每隔一拍才亮。'],['captain','泵转起来了。可是……那道紫光在往闸里钻！'],['lu','逆流鳐！供电压降和纹波混叠缠在了一起。它每次反击都会换一种故障，留意左上角。']],()=>pumpStep(2,'稳定供电 · 迎战逆流鳐'));
   };
   const choices=values.map((v,i)=>btn('cap'+i,v+' µF',i===index?'chosen':'')).join('');
-  show('experiment',frame('潮音泵站　·　储能电容',`<div class="experiment">
+  show('experiment',frame('潮音泵站　·　板上储能柜',`<div class="experiment">
     <div class="legend"><span>启动电流　4 mA</span><span>维持时间　2 ms</span><b>容量上限　250 µF</b></div>
     ${graph}<p>恒流放电时，压降 ΔV = I × Δt / C。选择装得下的电容，让压降不超过 <b>50 mV</b>。<br>预计跌落　<b class="${mv>50?'red':''}">${mv.toFixed(1)} mV</b></p>
-    <div class="row">${choices}</div><div class="feedback ${error?'red':''}">${error||'切换电容，比较青色曲线的最低点与橙色虚线。'}</div>
-    <div class="row">${btn('install','接入泵站')}${btn('back','稍后再试')}</div></div>`,'bench'),
-    {...Object.fromEntries(values.map((v,i)=>['cap'+i,()=>bank(i)])),install:write,back:()=>toMap()},()=>toMap(),index);
+    <div class="row">${choices}</div><div class="feedback ${error?'red':''}">${error||'金色点线保留上次压降。保护档仍锁在 4 kS/s，供电恢复后须另行复位。'}</div>
+    <div class="row">${btn('install','装板并开泵')}${btn('back','稍后再试')}</div></div>`,'bench'),
+    {...Object.fromEntries(values.map((v,i)=>['cap'+i,()=>bank(i,'',cap)])),install:write,back:()=>toMap()},()=>toMap(),index);
 }
 function distribute(){
   if(s.pump<3)return toast('先检查供电，再清理闸下的干扰');
   if(s.pump>=4)return toast(s.reserve==='shore'?'备用电力已送到西堤':'备用电力已送到信标');
   const pick=choice=>{
-    s.reserve=choice;
+    s.reserve=choice;if(choice==='signal')sound.bell(3000);
     talk(choice==='shore'?[['captain','西堤的灯亮起来了。这下船上的孩子们也知道，家里一切都好。'],['lu','岸上的稳压器还能在紧急时帮我们撑一下。去东边的检修梯，祁砚在工坊等我们。']]:
       [['captain','听！她敲了三短一长。这回我终于能回敲了。'],['lu','把这道脉冲存进探针里。我们从东边的检修梯上工坊。']],()=>pumpStep(4,choice==='shore'?'西堤稳压 · 每战抵消一次致命伤害':'信标蓄能 · 初始增幅 +1'));
   };

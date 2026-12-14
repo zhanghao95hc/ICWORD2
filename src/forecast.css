@@ -1,0 +1,145 @@
+/* The inspector and command deck share a baseline in the 1600 x 900 stage. */
+.battlePanel,.forecastBar,.battleHistory{position:absolute;border:1px solid #d6bb86bc;background:var(--etch),var(--glass);box-shadow:0 6px 22px #0007,inset 0 0 0 3px #041b2dbb;color:var(--ivory);font-variant-numeric:tabular-nums}
+#ui{--deck-width:858px}
+.battlePanel{left:30px;bottom:21px;width:452px;height:214px}
+.forecastBar{right:30px;bottom:191px;height:44px;width:var(--deck-width);display:flex;align-items:center;gap:16px;padding-left:16px;font-size:18px;white-space:nowrap}
+.forecastBar strong,.forecastBar button,.battleTabs button,.battleHistory header,.battleHistory header>button{display:flex;align-items:center;gap:11px}
+.forecastBar strong{color:var(--tone);font:700 23px var(--serif)}
+.forecastBar strong .ic{font-size:17px;fill:currentColor}
+.forecastBar b,.forecastBar button{border-left:1px solid var(--line);padding-left:20px;color:var(--hot)}
+.forecastBar button{margin-left:auto;padding-inline:16px;height:100%}
+.forecastBar button:hover,.battleTabs button:hover,.battleHistory header>button:hover,.battleHistory header>button:focus-visible{background:#7eaac02b;color:#fff8cc}
+.forecastBar small,.forecastBar button .ic{color:var(--aqua)}
+#ui.resolving :is(.battlePanel,.forecastBar){opacity:0}
+#ui.resolving :is(.commands,.battlePanel,.forecastBar) button{pointer-events:none}
+#ui :is(.commands,.battlePanel,.forecastBar){transition:opacity .13s ease}
+.battleTabs{display:grid;grid-template-columns:1fr 1fr;height:41px;border-bottom:1px solid var(--line);font-size:19px;white-space:nowrap}
+.battleTabs button{justify-content:center;color:#c5d9dc}
+.battleTabs button+button{border-left:1px solid var(--line)}
+.battleTabs button[aria-selected=true]{color:var(--hot);background:linear-gradient(0deg,#efc46824,transparent),var(--ray) bottom/100% 2px no-repeat}
+.battleTabs button.sel{outline:2px solid var(--aqua);outline-offset:-4px}
+.battleTabs b{font:18px Georgia;color:var(--aqua)}
+.battleTabs i{width:9px;height:9px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:translateY(3px) rotate(-45deg)}
+.battleTabs [aria-selected=true] i{transform:translateY(-2px) rotate(135deg)}
+.forecastLine{padding:6px 15px 7px;height:171px;display:flex;flex-direction:column;font-size:18px;line-height:1.35}
+.skillHeading,.skillTotal,.oneTarget{display:flex;align-items:center;gap:14px;white-space:nowrap}
+.skillHeading{height:30px}
+.skillHeading em{border:1px solid #d1b17585;font:16px var(--body);padding:2px 5px;color:var(--gold)}
+.skillHeading strong{color:var(--ivory);font:bold 24px var(--serif)}
+.skillHeading span,.skillHeading small,.skillTotal span{font-size:17px}
+.skillHeading small,.skillTotal span{margin-left:auto;color:#c1dfe0}
+.skillTotal{height:43px;font-size:18px;color:var(--hot);border-bottom:1px solid #cfb27a4d;margin-bottom:3px}
+.skillTotal b{font:bold 30px/1 Georgia;color:#ffda88}
+.oneTarget{justify-content:space-between;height:27px}
+.oneTarget i,.areaTargets small{color:var(--aqua);font-style:normal}
+.areaTargets{display:flex;height:54px;align-items:center;white-space:nowrap}
+.areaTargets>div{flex:1;display:grid;align-items:baseline;grid-template-columns:auto auto auto;justify-content:center;gap:2px 6px}
+.areaTargets>div+div{border-left:1px solid #cfb27a4d}
+.areaTargets span{grid-column:1/-1;text-align:center;font-size:17px}
+.areaTargets b{font:bold 22px Georgia;color:var(--hot)}
+.areaTargets i{font:15px var(--body);color:var(--hot)}
+.skillNote{margin-top:auto;font-size:16px;color:var(--hot);line-height:1.38;white-space:nowrap}
+.skillHelp{margin:6px 0 0;border-top:1px solid var(--line);padding-top:8px;font-size:18px;line-height:1.5}
+.commands.count5,.commands.count6{grid-template-columns:repeat(3,minmax(0,1fr))}
+.commands.count5 .skill:last-child{grid-column:span 2}
+.commands:is(.count2,.count3,.count4){grid-template-columns:repeat(2,minmax(0,1fr))}
+.commands.count3 .skill:last-child{grid-column:span 2}
+.commands.count2{grid-template-rows:1fr}
+.commands .skill{padding:5px 13px;gap:11px;font-size:21px;line-height:1.2}
+.commands.mainCommands .skill{font-size:23px;letter-spacing:2px}
+.commands .skill small{font-size:16px;margin-top:4px;letter-spacing:0}
+.commands .skill.branch:after{content:'';width:10px;height:10px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);margin-left:auto;opacity:.65}
+.commands .skill[data-id=cancel]{--sigil:#b2cbd1;justify-content:center}
+.commands .skill[data-id=cancel]:not(.sel){background:#03142059;color:#c0d6dc}
+.commands .skill .estimate{position:absolute;right:12px;top:10px;margin:0;color:#ffda8b;font-size:15px}
+.commands .skill .estimate b{font:bold 20px/1 Georgia;letter-spacing:0}
+.commands .skill.sel .estimate{color:#6a3815}
+/* Targeting replaces the deck, leaving the skill inspector and stage visible. */
+.foeCard.living:disabled,.pickFoe:disabled{opacity:1;pointer-events:none}
+.foeCard.previewFoe{border-top-color:var(--gold)}
+#ui:has(.targetDeck) .member.recipient{opacity:1;filter:none;outline:2px solid #99ffde;outline-offset:2px}
+#ui:has(.targetDeck)[data-scope=all] .foeCard.aimed>div:first-child i{background:var(--aqua);border-color:#acfff3;color:#082632}
+.pickFoe{position:absolute;transform:translate(-50%,-50%);cursor:crosshair;overflow:visible}
+.pickFoe.bossPick{width:268px;height:299px}
+.pickFoe.wingPick{width:147px;height:134px}
+.pickFoe.allyPick{width:132px;height:182px}
+.targetArrow{--shine:#fffbd0;--fill:#ffdf67;--edge:#ee8f19;position:absolute;pointer-events:none;width:58px;height:52px;transform:translate(-50%,-100%);filter:drop-shadow(0 3px 2px #03101af5) drop-shadow(0 0 8px #ffbe5375)}
+#ui:is([data-scope=all],[data-scope=party]) .targetArrow,.allyPick .targetArrow{--shine:#efffff;--fill:#77ffe2;--edge:#00b9b1;filter:drop-shadow(0 3px 2px #03101af5) drop-shadow(0 0 8px #42ffdc99)}
+#game:not(.still) .targetArrow{animation:hoverTarget .84s ease-in-out infinite}
+@keyframes hoverTarget{0%,100%{transform:translate(-50%,-100%)}50%{transform:translate(-50%,calc(-100% - 11px))}}
+.commands.targetDeck{display:block;height:70px;width:646px;padding:7px}
+.targetActions{height:100%;display:flex;align-items:stretch;gap:7px}
+.targetActions>span,.targetDeck .targetActions button{display:flex;align-items:center;justify-content:center;gap:8px}
+.targetActions>span{flex:1;font-size:18px;color:#c7e8e5}
+.targetDeck .targetActions button{font-size:20px;padding:6px 14px}
+.targetDeck .targetActions [data-id=confirm]{min-width:201px;font-weight:bold}
+.targetDeck .targetActions [data-id=details] .ic{color:var(--aqua)}
+.targetDeck button:enabled:hover{outline:1px solid var(--hot);outline-offset:-3px}
+.targetDeck [data-id=confirm] kbd{background:#483a26}
+.historyOverlay{position:absolute;inset:0;z-index:6;background:linear-gradient(90deg,#020f19c9,#04121e78);pointer-events:auto}
+.battleHistory{bottom:21px;left:30px;width:668px;max-height:720px;display:flex;flex-direction:column;background:var(--etch),linear-gradient(120deg,#123342,#091e2cfb 65%);box-shadow:0 7px 40px #020b13bf}
+#game:not(.still) .battleHistory{animation:expandHistory .17s ease-out}
+@keyframes expandHistory{from{opacity:0;transform:translateY(16px)}}
+.battleHistory header{justify-content:space-between;border-bottom:1px solid var(--line)}
+.battleHistory header>strong{font-size:24px;padding-left:22px;color:var(--hot)}
+.battleHistory header>button{font-size:18px;padding:14px 24px}
+.battleHistory .battleTabs{width:469px;height:56px;border-bottom:none;border-right:1px solid var(--line)}
+.historyScroll{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:#ceab72 #051822;outline:none;padding:0 26px 18px}
+.historyScroll h3{margin:17px 0 6px;color:var(--gold);font:bold 22px var(--serif);display:flex;align-items:center;gap:20px}
+.historyScroll h3:after{content:'';height:1px;flex:1;background:linear-gradient(90deg,var(--brass),transparent)}
+.historyScroll .event{--event:#85ebda;position:relative;padding:12px 0 12px 22px;font-size:20px;line-height:1.5}
+.event+.event{border-top:1px solid #8eb5bb26}
+.historyScroll .hostile{--event:#ffaa89}
+.event:before{content:'';position:absolute;top:24px;left:0;width:8px;height:8px;background:var(--event);transform:rotate(45deg)}
+.event strong{color:var(--event);margin-right:18px}
+.event p{margin:2px 0 0;color:#d5e5e9;font-size:18px}
+.battleHistory footer{border-top:1px solid var(--line);padding:13px 26px;color:#b8d6d7;font-size:17px;display:flex;justify-content:space-between}
+.emptyHistory{padding:35px 22px 20px;font-size:19px;line-height:1.7}
+.emptyHistory .ic{float:left;color:var(--gold);margin-right:16px;font-size:24px}
+.panel.compact .historyButton{font-size:19px;margin-top:18px;padding:10px 18px}
+.foeCard .bar .loss{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(120deg,#ffd88c 0 3px,#853715 3px 6px);border-left:1px solid #fff5c2}
+.panel.techniques{width:1340px;padding:27px 41px 29px}
+.panel.techniques header{margin:0 0 18px;font-size:36px}
+.detailBody{display:grid;grid-template-columns:300px 1fr;gap:28px;min-height:587px;text-align:left;font-variant-numeric:tabular-nums}
+.detailBody nav{display:flex;flex-direction:column;gap:5px}
+.panel .detailBody nav button{display:grid;grid-template-columns:1fr 58px 43px;align-items:center;padding:0 15px;height:50px;text-align:left;font-size:21px}
+.detailBody nav button small{font-size:16px}
+.detailBody nav button b{font:22px Georgia;text-align:right}
+.detailBody nav button:not(.sel) b{color:var(--hot)}
+.detailBody nav button:not(.sel) small{color:var(--aqua)}
+.detailBody nav button.unavailable:not(.sel){opacity:.63}
+.detailReadout{background:linear-gradient(120deg,#0b2734a6,#061825d4),repeating-linear-gradient(#acd0bc1a 0 1px,transparent 1px 30px);border:1px solid #b9c3a150;padding:19px 24px;display:flex;flex-direction:column}
+.detailName{display:flex;align-items:center;gap:20px;color:var(--aqua);font-size:20px}
+.detailName h3{font:34px var(--serif);color:var(--ivory)}
+.detailName strong{margin-left:auto;color:var(--gold)}
+.detailCondition{font-size:18px;color:#b5cdd1;margin:10px 0 17px}
+.damageStats{display:flex;background:#17434e69;border-block:1px solid #74e2d85c;padding:12px 0}
+.damageStats>div{font:32px/1.2 Georgia,var(--body);flex:1;text-align:center;border-left:1px solid #73a49f59}
+.damageStats>div:first-child{border:0}
+.damageStats small,.damageStats i{font:17px var(--body);color:#a8ddd6}
+.damageStats small{display:block;margin-bottom:4px}
+.damageStats>div:last-child,.damageStats>div:last-child small{color:var(--hot)}
+.damageGrid{margin:15px 0}
+.damageGrid>div{display:grid;grid-template-columns:1.18fr 1.8fr .86fr 1.06fr .54fr;align-items:center;min-height:72px;border-bottom:1px solid #89a8ab45;font-size:21px}
+.damageGrid>div.damageHead{min-height:35px;font-size:17px;color:#a1ccc9}
+.damageGrid>div>span:not(:first-child){text-align:center}
+.damageGrid>div>strong,.damageGrid>div>span:last-child{text-align:right}
+.damageGrid>div>strong{font:bold 26px Georgia,var(--body);color:var(--hot)}
+.damageGrid small{display:block;font-size:16px;color:#a4d9d2;margin-top:3px}
+.damageGrid.assist>div{grid-template-columns:1fr 1.4fr 1fr}
+.damageNotes{font-size:19px;line-height:1.6;margin-top:auto}
+.damageNotes>div:first-child{color:#9aeee3}
+.damageNotes>div+div{color:#dfd3af;font-size:18px}
+.techniques footer{display:flex;align-items:center;gap:9px;margin-top:18px;color:#c3dcd7;font-size:18px}
+.panel.techniques footer button{margin-left:auto;font-size:20px;padding:10px 28px}
+.contactSteps{display:flex;gap:10px;margin:3px 0 14px}
+.contactSteps>div{flex:1;background:linear-gradient(105deg,#21485b80,#1230428c);border-top:2px solid #89d7bc99;min-height:99px;padding:8px 10px;font-size:19px;text-align:center;color:#f1f5e7}
+.contactSteps>div>div{font-family:var(--body);margin:5px 0}
+.contactSteps>div b{font-weight:600}
+.contactSteps small{display:block;color:#bde7dc;font-size:16px}
+.contactSteps small:last-child{font-size:15px;color:#ffdda4}
+.panel.techniques footer button.compareFoe{font-size:18px;border-color:#bda56955;color:#bdede0;padding:9px 19px}
+.panel.techniques footer .compareFoe:hover{border-color:#d9bd82}
+.panel .damageGrid .double{color:#ffcc8d}
+.panel .damageGrid .crack{color:var(--aqua)}
+.panel.techniques nav button.sel b{color:#193638}

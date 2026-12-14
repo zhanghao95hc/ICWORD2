@@ -20,8 +20,8 @@ function layoutGame(cells='AAAABBBB',picked=-1,idx=0,feedback=''){
     }
     sound.play('save');
     talk([['lu','两组单位电容的重心叠在一起了。假如电容值从左到右均匀变化，两组受的影响就能相互抵消。'],
-      ['qi','这下前端稳多了。覆海潮袭来时，我能替你分担一些冲击。']],()=>{
-      s.trim=true;update(s.stage,'共心阵列已接入 · 覆海潮伤害降低 18');
+      ['qi','随机失配还在。练习通过，设计台把预存的校准表和图纸给我们了。只换参数，不动已经制成的芯片。']],()=>{
+      s.trim=true;update(s.stage,'覆海潮伤害降低 18 · 已解锁选修技「共心校正」');
     });
   }
   const tiles=[...cells].map((v,i)=>btn('cell'+i,`<i></i>${v}`,'unit unit'+v+(picked===i?' picked':''))).join('');
@@ -31,8 +31,8 @@ function layoutGame(cells='AAAABBBB',picked=-1,idx=0,feedback=''){
     <aside><div>A 重心　${coord(a)}</div><div>B 重心　${coord(d)}</div>
     <div class="test">${aligned?'◆':'◇'}　重心重合<br>${symmetric?'◆':'◇'}　中心对称</div></aside>
   </div>
-  <div class="feedback ${feedback?'red':''}">${feedback||'完成奖励　·　覆潮之龙的强攻伤害降低 18'}</div>
-  <div class="row">${btn('apply','验证版图')}${btn('reset','重置排列')}${btn('leave','返回灯塔')}</div>`;
+  <div class="feedback ${feedback?'red':''}">${feedback||'覆潮之龙强攻伤害降低 18　·　解锁选修技「共心校正」'}</div>
+  <div class="row">${btn('apply','核对图纸')}${btn('reset','重置排列')}${btn('leave','返回灯塔')}</div>`;
   const moves=Object.fromEntries([...cells].map((_,i)=>['cell'+i,()=>swap(i)]));
-  show('layout',frame('电容阵列　·　共心布局',board,'bench'),{...moves,apply:validate,reset:()=>layoutGame(),leave:()=>toMap()},()=>toMap(),idx);
+  show('layout',frame('设计台　·　共心布局练习',board,'bench'),{...moves,apply:validate,reset:()=>layoutGame(),leave:()=>toMap()},()=>toMap(),idx);
 }

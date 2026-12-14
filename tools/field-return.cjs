@@ -34,7 +34,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
       await retreat();
       await p.evaluate(i=>{fight(i);b.members.forEach(m=>m.hp=1);b.turn=3;battleMenu()},i);await arena();
       for(let j=0;j<partySize;j++){
-        await click('d');await p.waitForFunction(()=>!locked);
+        await click('attack');await click('d');await click('confirm');await p.waitForFunction(()=>!locked);
       }
       await click('retry');await arena();
       const again=await p.evaluate(()=>stage3D.stats());
@@ -43,7 +43,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
       // Compare two tries with the same moves after those uploads have completed.
       await p.evaluate(()=>{b.members.forEach(m=>m.hp=1);b.turn=3;battleMenu()});
       for(let j=0;j<partySize;j++){
-        await click('d');await p.waitForFunction(()=>!locked);
+        await click('attack');await click('d');await click('confirm');await p.waitForFunction(()=>!locked);
       }
       await click('retry');await arena();
       const repeat=await p.evaluate(()=>stage3D.stats());

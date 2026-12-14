@@ -24,20 +24,21 @@ fs.mkdirSync(dir,{recursive:true});
         const pic=document.querySelector('[data-monster] :is(img,canvas)');
         if(!pic||pic.tagName==='CANVAS'&&!pic.getContext('2d').getImageData(0,0,176,176).data.some(n=>n))bad.push('portrait missing')
       }
-      const info=document.querySelector('.skillDetail'),msg=document.querySelector('.combatLog p');
-      if(info?.textContent&&msg.getBoundingClientRect().bottom>info.getBoundingClientRect().top)bad.push(msg.innerText);
+      const info=document.querySelector('.skillNote'),msg=document.querySelector('.skillNote')?.previousElementSibling;
+      if(info?.textContent&&msg.getBoundingClientRect().bottom>info.getBoundingClientRect().top+1)bad.push(msg.innerText);
       return bad
     });
     assert.deepEqual(bad,[],label);
   };
-  const setup=async(i,stage=7,active=0,target=0)=>{
-    await p.evaluate(([i,stage,active,target])=>{
-      opts.motion=false;s={...fresh(),stage,side:3};fight(i);b.active=active;b.target=target;battleMenu()
-    },[i,stage,active,target]);
+  const setup=async(i,stage=7,active=0,target=0,study={})=>{
+    await p.evaluate(([i,stage,active,target,study])=>{
+      opts.motion=false;s={...fresh(),stage,side:3,study,trim:Object.values(study).includes('centroid')};fight(i);b.active=active;b.target=target;battleMenu()
+    },[i,stage,active,target,study]);
     await p.waitForFunction(()=>stage3D.stats().combat?.actors.some(a=>a.id===b.e.pic));
   };
   const play=async id=>{
-    await click(id);await p.waitForFunction(()=>!locked);
+    if(!await byId(id).count())await click(['compensate','centroid','route','zero'].includes(id)?'skills':'attack');
+    await click(id);if(id!=='guard')await click('confirm');await p.waitForFunction(()=>!locked);
     return p.evaluate(()=>({life:b.foes.map(f=>f.life),armor:b.foes.map(f=>f.shield),bp:b.members.map(m=>m.bp),hp:b.members.map(m=>m.hp),guard:b.members.map(m=>m.guard),slow:chosen().slow,phase:chosen().phase}))
   };
   try{
@@ -45,6 +46,16 @@ fs.mkdirSync(dir,{recursive:true});
     const checks=await p.evaluate(()=>{
       let checks=0;
       const all=new Set(),covered=new Set();
+      const allowed={lu:['analog','custom'],captain:['power'],qi:['rtl','backend']};
+      for(const id of Object.keys(allowed)){
+        const spec=specialists[id];
+        for(const move of [...spec.moves,waves[id],spec.signature]){
+          if(!allowed[id].includes(move.field))throw Error(id+' trained out of role: '+move.tech);
+        }
+        for(const course of coursesFor(id)){
+          if(allowed[id].includes(course.skill.field))throw Error('Elective duplicates native field');
+        }
+      }
       for(const [i,stage] of [[0,1],[3,2],[1,6],[2,7]]){
         s={...fresh(),stage};fight(i);
         for(const foe of b.foes){
@@ -54,7 +65,7 @@ fs.mkdirSync(dir,{recursive:true});
             const playable=membersAt(stage).flatMap(id=>specialists[id].moves);
             if(!playable.some(m=>matchesFault(foe,m)&&!m.cost))throw Error('No free counter for '+key);
             for(const field of fault.weak){
-              if(!fields[field]||!playable.some(m=>m.field===field))throw Error('No access '+key+' / '+field);
+              if(!fields[field]||!courseBook.some(c=>c.skill.field===field))throw Error('Unknown counter '+key+' / '+field);
               covered.add(field)
             }
             for(const field of Object.keys(fields)){
@@ -70,7 +81,7 @@ fs.mkdirSync(dir,{recursive:true});
       }
       return [checks,all.size,covered.size]
     });
-    assert.deepEqual(checks,[112,11,8]);
+    assert.deepEqual(checks,[98,11,7]);
     await setup(0,1);
     await shot('port');await key('r');await click('scan1');await shot('mismatch');
     await click('use0');assert.ok(await byId('d').evaluate(el=>el.classList.contains('sel')));
@@ -81,18 +92,22 @@ fs.mkdirSync(dir,{recursive:true});
     await setup(2);await key('r');await shot('dragon');await click('scan2');await shot('jitter');
     await click('scan1');await shot('shell');await click('use2');
     assert.equal(await p.evaluate(()=>b.active),2);
-    assert.ok(await byId('fsm').evaluate(el=>el.classList.contains('sel')));
+    assert.ok(await byId('a').evaluate(el=>el.classList.contains('sel')));
     await shot('counter');
     assert.equal((await play('fsm')).life[1],63);
-    await setup(2,7,0,1);assert.equal((await play('assertion')).slow,9);
-    await setup(2,7,2,1);const proof=await play('proof');
-    assert.equal(proof.armor[1],0);assert.equal(proof.bp[2],2);
-    await setup(3,7,0,2);const centroid=await play('centroid');
+    await setup(2,7,0,1,{lu:'assertion'});assert.equal((await play('assertion')).slow,9);
+    await setup(2,7,1);const comp=await play('compensate');
+    assert.equal(comp.armor[0],4);assert.ok(comp.guard[1]);
+    await setup(3,7,0,0,{lu:'centroid'});const centroid=await play('centroid');
     assert.ok(centroid.guard[0]);assert.equal(centroid.bp[0],1);
-    await setup(1,7,1);await p.evaluate(()=>{b.members[2].hp=56;battleMenu()});
-    assert.equal((await play('route')).guard[2],true);
-    await setup(0,7,1);await p.evaluate(()=>{b.members[0].hp=77;battleMenu()});
+    await setup(1,7,2);await p.evaluate(()=>{b.members[1].hp=56;battleMenu()});
+    assert.equal((await play('route')).guard[1],true);
+    await setup(0,7,0);await p.evaluate(()=>{b.members[0].hp=77;battleMenu()});
     const zero=await play('zero');assert.equal(zero.hp[0],91);assert.equal(zero.armor[0],0);
+    await setup(3,7,1);await p.evaluate(()=>{b.members[2].hp=27;battleMenu()});
+    assert.equal((await play('limit')).guard[2],true);
+    await setup(2,7,0,2);assert.equal((await play('latch')).slow,9);
+    await setup(2,7,2,1);assert.equal((await play('a')).slow,6);
     await setup(2);await p.evaluate(()=>{b.foes[0].shield=1;b.members[0].bp=0;battleMenu()});
     const mastery=await play('a');assert.equal(mastery.bp[0],2);
     await play('guard');await play('guard');
@@ -100,22 +115,22 @@ fs.mkdirSync(dir,{recursive:true});
     await key('r');await shot('cdc');await key('r');
     await p.evaluate(()=>{shiftFault(chosen());battleMenu()});await key('r');await shot('decode');await key('Escape');
     // Capture the new circuit motifs in the 3D stage before the impact flare.
-    await setup(1);
-    for(const tech of ['assertion','centroid','route','zero','fsm','proof']){
+    await setup(1,7,0,0,{lu:'assertion',qi:'centroid'});
+    for(const tech of ['assertion','centroid','route','zero','fsm','latch','limit','compensate','handshake']){
       await p.evaluate(tech=>{
         opts.motion=true;
-        b.active=b.members.findIndex(m=>specialists[m.id].moves.some(skill=>skill.tech===tech));
-        const spec=specialists[currentUnit().id],move=spec.moves.find(skill=>skill.tech===tech);
-        const kind=['backend','verify','rtl'].includes(move.field)?'digital':'analog';
+        b.active=b.members.findIndex(m=>attackSkills(m.id).some(skill=>skill.tech===tech));
+        const move=attackSkills(currentUnit().id).find(skill=>skill.tech===tech);
+        const kind=['backend','verify','rtl','custom'].includes(move.field)?'digital':'analog';
         const clip=HD.choreography(kind,1);
         clip.tech=tech;clip.targets=['enemy'];b.arrival=now-5;
         b.anim={clip,update:()=>clip.contact-.145};
-        battleMenu(commandOrder(currentUnit().id).indexOf(tech))
+        preselectTechnique(tech)
       },tech);
       await shot(tech);
       assert.equal(await p.evaluate(()=>stage3D.stats().combat.tech),tech);
     }
     assert.deepEqual(errors,[]);
-    console.log('PASS |',checks,'field interactions, report controls, six techniques, specialty refund and fault cycles')
+    console.log('PASS |',checks,'field interactions, report controls, native and elective techniques, specialty refund and fault cycles')
   }finally{if(errors.length)console.error(errors);await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

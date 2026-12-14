@@ -33,6 +33,23 @@ const sound = (()=>{
         note(music,n,next,beat*4.3,.095,'sine',.035);
         if(n)note(music,n+12,next,beat*1.8,.019);
       }
+      // Keep one common pulse across the district, but let each instrument
+      // voice its own part. The backing track ducks during the real bell test.
+      if(!battle&&track!=='dawn'){
+        if(land==='quay'&&step%32===0){
+          for(const [delay,d] of [[0,.18],[.24,.18],[.48,.18],[.88,.73]])
+            note(music,r+24,next+delay,d,.056,'triangle',.006)
+        }else if(land==='vault'&&k===0){
+          note(music,r-12,next,beat*5,.072,'sine',.04,s.pump>=2?0:42)
+        }else if(land==='lab'&&k%2===0){
+          note(music,r+[19,16,14,12][k/2],next,.21,.048,'triangle',.006)
+        }else if(land==='pass'&&k%4===0){
+          note(music,r+12,next,.65,.06);
+          note(music,r+19,next+(s.stage>=6?0:beat),.6,.067,'triangle')
+        }else if(land==='clock'&&k%2===0){
+          note(music,k%4===0?81:76,next,.105,.048,'triangle',.002)
+        }
+      }
       if(battle){
         note(music,r-12+(k%2?12:0),next,beat*1.8,.09,'triangle');
         if(!(k%2))note(music,48,next,.28,.235,'sine',.003,37);
@@ -61,13 +78,13 @@ const sound = (()=>{
   }
   function play(name,heavy=false){
     if(!ctx)return;
-    const cue=({assertion:[77,77,82,89],centroid:[60,76,76,60,84],route:[68,75,82,87],zero:[67,79,67,79,72],fsm:[62,69,74,81,74],proof:[82,78,74,78,90],spectrum:[58,65,70,74,82],clamp:[60,72,67,60],fanout:[69,81,69,81,93],
+    const cue=({latch:[72,84,69,81,88],limit:[81,79,74,69,65],compensate:[60,67,76,72,72],handshake:[71,78,83,78,71],assertion:[77,77,82,89],centroid:[60,76,76,60,84],route:[68,75,82,87],zero:[67,79,67,79,72],fsm:[62,69,74,81,74],proof:[82,78,74,78,90],spectrum:[58,65,70,74,82],clamp:[60,72,67,60],fanout:[69,81,69,81,93],
       interleave:[72,79,74,81,76,83,88],chop:[62,74,69,81,74,86],buck:[55,62,67,74,79,86],
       crab:[64,43],fish:[67,62,51],cicada:[88,85,88],shell:[71,65,59],bridge:[62,74,61,74],sar:[82,75,79,77],phase:[70,71,70,70],edge:[60,84,84],gate:[84,72,60,48],
       pump:[58,65,70,77],switch:[79,67,79,91],supply:[62,69,74,78,81],
       jelly:[91,88,86,81],bug:[57,81,46,81],dragon:[46,51,58,63,70,75],ray:[74,67,62,55,50],analog:[60,79,86],digital:[76,64,88],sync:[64,71,76,83,90],guard:[59,66,78],block:[91,83,71],strike:[54,47],surge:[46,53,58,65,70],rescue:[62,69,81]})[name];
     if(cue){
-      const edge=['sar','edge','switch','bug','gate','assertion','fsm','proof'].includes(name);
+      const edge=['latch','handshake','sar','edge','switch','bug','gate','assertion','fsm','proof'].includes(name);
       cue.forEach((n,i)=>note(fx,n,ctx.currentTime+i*(heavy?.093:.061),edge?.083:.238,.082,edge?'triangle':'sine',.005));
       if(heavy)note(fx,35,ctx.currentTime,.67,.21,'triangle',.07,57);
       return
@@ -80,5 +97,31 @@ const sound = (()=>{
       note(fx,42,ctx.currentTime,.54,.26,'sine',.006,31);
     }
   }
-  return {start,play,volume,set(t){if(t!==track){track=t;step=0;if(ctx)next=ctx.currentTime+.04}}};
+  // Use the same keyed carrier and envelope for both pitches. Replace a
+  // previous audition immediately, including notes scheduled in the future.
+  let audition;
+  function bell(hz){
+    if(!ctx)return;
+    const t=ctx.currentTime;
+    if(audition){
+      audition.gain.cancelScheduledValues(t);
+      audition.gain.setTargetAtTime(0,t,.008);
+    }
+    music.gain.cancelScheduledValues(t);
+    music.gain.setTargetAtTime(opts.music/100*(hz?.24:1),t,.03);
+    if(!hz)return;
+    music.gain.setTargetAtTime(opts.music/100,t+1.51,.14);
+    audition=ctx.createGain();audition.connect(fx);
+    for(const [offset,duration] of [[0,.12],[.24,.12],[.48,.12],[.88,.57]]){
+      const carrier=ctx.createOscillator(),amp=ctx.createGain(),a=t+.018+offset;
+      carrier.frequency.value=hz;
+      amp.gain.setValueAtTime(0,a);
+      amp.gain.linearRampToValueAtTime(hz===3000?.053:.074,a+.013);
+      amp.gain.setTargetAtTime(.021,a+.022,.08);
+      amp.gain.setValueAtTime(.021,a+duration-.025);
+      amp.gain.linearRampToValueAtTime(0,a+duration);
+      carrier.connect(amp).connect(audition);carrier.start(a);carrier.stop(a+duration+.01)
+    }
+  }
+  return {start,play,volume,bell,set(t){if(t!==track){track=t;step=0;if(ctx)next=ctx.currentTime+.04}}};
 })();
