@@ -86,7 +86,7 @@ export function lens(renderer,high){
         float sun=scattering(uv,d);
         float nearFade=mix(.45,1.,smoothstep(focus-.6,focus+4.,d));
         nearFade*=.28+.72*smoothstep(.45,2.16,abs(d-focus));
-        rgb+=haze*sun*nearFade*.124;
+        rgb+=haze*sun*nearFade*.096;
       }`:''}
       float vignette=smoothstep(.3,.77,length(uv-.5));
       rgb*=1.-.41*vignette;
@@ -105,7 +105,7 @@ export function lens(renderer,high){
   const quad=new T.Mesh(new T.PlaneGeometry(2,2),shader);scene.add(quad);
   return {
     render(world,eye,focus,aperture,sun,area,t,haze){
-      params.focus.value=focus;params.aperture.value=aperture*(area==='arena'?.67:1);
+      params.focus.value=focus;params.aperture.value=aperture*(area==='arena'?.67:area==='quay'?.7:.82);
       renderer.setRenderTarget(target);renderer.render(world,eye);
       params.sunDepth.value=sun.shadow.map.texture;
       params.lightFromWorld.value.copy(sun.shadow.matrix);

@@ -25,10 +25,19 @@ const keys=[
     ]],
     [79,234,['kkd','daw','arw','.gs'],['dvs','spp','sdk','.ks']],
     [84,242,['....vl','sllml.','..ss..']]
+  ]},
+  {x:73,y:398,parts:[
+    [87,404,[
+      '..dkkkkd.','dkkknnwkd','.wnnhbw..','.wnnbbw..','.wbcccw..','..tct....','..st.....'
+    ],[
+      '..vsssss.','vsssssssv','.spppps..','.dppdkd..','.pkkds...','..sss....','..pp.....'
+    ]],
+    [79,406,['kkd','nnw','nbw','.ct','.tw'],['vss','ssp','dkd','.ks','.sp']],
+    [83,413,['....sv.','svlmv..','.sspp..']]
   ]}
 ];
 export function expressions(){
-  const width=64,height=48,data=new Uint8Array(width*height*4);
+  const width=64,height=24*keys.length,data=new Uint8Array(width*height*4);
   for(const [row,key] of keys.entries())for(const [x,y,open,closed=open] of key.parts){
     for(const [frame,lines] of [open,closed].entries())for(const [j,line] of lines.entries()){
       for(let i=0;i<line.length;i++){
@@ -47,6 +56,6 @@ export function expressions(){
 }
 export function expressionKey(out,row,blink){
   const key=keys[row];
-  if(key)out.set(key.x,key.y,blink);
-  else out.set(0,0,0)
+  if(key)out.set(key.x,key.y,blink,row*24);
+  else out.set(0,0,0,0)
 }

@@ -1,3 +1,4 @@
+import {bezel,pinnacle,portal} from './joinery.js';
 import * as T from 'three';
 import {PI,TAU} from './materials.js';
 
@@ -151,6 +152,9 @@ function docks({a,trace,light,wire,via,chrono}){
     light(-10.84+(j-2)*.36,5.04,-13.018,.24,.26,.03,(t,s)=>[s.pump>=2?mint:red,s.pump>=2?1.3:blink(4*t,j*.52)+.33])
   }
   chrono(-5.57,4.65,-2.34,1.12,s=>s.stage>=4?2.3:1.15);
+  bezel(a,5.57,4.62,-2.204,2.34,2.27,0x144354);
+  bezel(a,-10.84,6.43,-13.214,3.51,2.48,0x27534a);
+  bezel(a,5.92,7.03,-13.214,3.49,3.5,0x203555);
   a.panel(5.57,4.62,-2.25,2.32,2.27,'register');
   a.panel(-10.84,6.43,-13.26,3.49,2.46,'cell');
   a.panel(5.92,7.03,-13.26,3.48,3.48,'die');
@@ -333,6 +337,12 @@ function clockTree({a,light,trace,via,chrono,wire}){
   a.box(16.95,2.6,1.52,2.91,6.54,.85,'indigo');
   a.panel(16.95,1.82,1.97,2.44,3.6,'lift');
   a.arch(16.95,2.39,2.03,1.21,'brass');
+  portal(a,16.95,2.39,2.14,1.21,0x235754);
+  for(const k of [-1,1]){
+    a.box(16.95+k*1.35,2.94,1.95,.157,5.85,.232,'wood');
+    for(const h of [.38,2.41,3.82,5.68])a.box(16.95+k*1.35,h,1.98,.29,.145,.33,brass)
+  }
+  a.box(16.95,5.96,1.51,3.28,.19,1.41,'greenroof', [.22,0,0],[2,1]);
   chrono(16.95,4.66,2.14,.91,s=>s.stage>=7?2.5:0);
   for(const k of [-1,1]){
     a.plant(16.86+k*.98,-.46,5.43,1.7,'ivy',false);
@@ -389,6 +399,7 @@ function crown({a,light,wire,trace,via}){
       const h=6.73-.49*j;
       a.box(x,h,-16.41,1.16,3.94,.38,'brass');
       a.panel(x,h,-16.193,.99,3.52,'indigo');
+      pinnacle(a,x,h,-16.164,1.14,3.93);
       const number=k<0?4-j:5+j;
       // Enamel seven-segment indices are geometry, legible at any scale.
       const bars=['','bc','abged','abgcd','fgbc','afgcd','afgecd','abc','abcdefg'][number];
@@ -449,7 +460,7 @@ function arenas({a,light,wire,tank,chrono,via,trace}){
         const x=k*(2.26+i*1.28),h=4.97-i*.72,z=-7.03+i*.48;
         a.box(x,h*.5,z,1.11,h,.52,brass);
         a.panel(x,h*.5,z+.283,.96,h-.23,'indigo');
-        a.cyl(x,h+.3,z,.48,.39,brass,.26,8);
+        pinnacle(a,x,h*.5,z+.295,1.09,h);
         wire([x,h+.48,z],[k*.34,6.4,-9.66],3+i*.46,.047);
         for(let j=0;j<5;j++)light(x,h*(.2+j*.15),z+.31,.54,.19,.05,(t,s,c)=>{
           const b=foe(c);

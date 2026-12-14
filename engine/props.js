@@ -91,13 +91,32 @@ export class Builder extends Workshop{
   }
   cog(x,y,z,r,rate=.26,front=0xc1873a){
     const group=new T.Group();group.position.set(x,y,z);this.scene.add(group);
-    const mat=new T.MeshPhongMaterial({color:front,specular:0xffcb64,shininess:28});
+    const mat=new T.MeshPhongMaterial({vertexColors:true,specular:0xe7b368,shininess:33});
     const pieces=[];
-    function add(g,a=0,offset=0){g.rotateZ(a);g.translate(Math.cos(a)*offset,Math.sin(a)*offset,0);pieces.push(g.index?g.toNonIndexed():g)}
+    // The enamel hub, ribs and rivets spin with the rim in a single draw.
+    function add(g,a=0,offset=0,z=0,tone=front){
+      g.rotateZ(a);g.translate(Math.cos(a)*offset,Math.sin(a)*offset,z);
+      const {count}=g.attributes.position;
+      const paint=new Float32Array(count*3),ink=new T.Color(tone);
+      for(let i=0;i<count;i++)ink.toArray(paint,i*3);
+      g.setAttribute('color',new T.BufferAttribute(paint,3));
+      pieces.push(g.index?g.toNonIndexed():g)
+    }
+    const boss=(radius,depth,z,color)=>add(new T.CylinderGeometry(radius*r,radius*r,depth*r,12).rotateX(PI/2),0,0,z*r,color);
     add(new T.TorusGeometry(r*.86,r*.116,6,40));
-    add(new T.CylinderGeometry(.22*r,.22*r,.27*r,16).rotateX(PI/2));
+    add(new T.TorusGeometry(r*.78,r*.026,5,40),0,0,r*.087,0xffcf7b);
+    boss(.234,.26,0,front);
+    boss(.183,.044,.141,0xffcf83);
+    boss(.147,.038,.169,0x153444);
+    boss(.066,.044,.194,0x559f99);
     for(let i=0;i<20;i++)add(new T.BoxGeometry(.18*r,.125*r,.16*r),TAU*i/20,.982*r);
-    for(let i=0;i<8;i++)add(new T.BoxGeometry(r*.7,.087*r,.13*r),PI*i/4,r*.48);
+    for(let i=0;i<8;i++){
+      const angle=PI*i/4;
+      add(new T.BoxGeometry(r*.67,.09*r,.132*r),angle,r*.49);
+      add(new T.BoxGeometry(r*.493,.03*r,.024*r),angle,r*.504,r*.072,0xffcd77);
+      add(new T.BoxGeometry(.117*r,.125*r,.039*r),angle,r*.875,r*.119,0x694135);
+      add(new T.CylinderGeometry(.037*r,.04*r,.035*r,6).rotateX(PI/2),angle,r*.875,r*.146,0xffda8a)
+    }
     const gear=new T.Mesh(mergeParts(pieces),mat);gear.castShadow=gear.receiveShadow=true;group.add(gear);
     this.effects.push(t=>group.rotation.z=t*rate);return group;
   }
@@ -185,12 +204,18 @@ export class Builder extends Workshop{
 import {mergeGeometries as mergeParts} from 'three/addons/utils/BufferGeometryUtils.js';
 export function tower(a,x,y,z,r,h,col,roof){
   a.cyl(x,y+h*.5,z,r,h,col,r,12,[0,0,0],false);
+  a.cyl(x,y+h-.172,z,r*1.08,.22,0x303346,r*1.14);
   a.cyl(x,y+h,z,r*1.13,.2,0xe7ac52,r*1.13);
+  a.cyl(x,y+h-1.53,z,r*1.054,.127,0x955e39,r*1.066);
+  a.cyl(x,y+h-1.62,z,r*1.017,.061,0xe4b470,r*1.018);
   a.cyl(x,y+h+r*.8,z,r*1.24,r*1.65,roof,r*.05,10,[0,0,0],false);
   a.cyl(x,y+h+r*1.8,z,.08,.65,0xe7ac52,.022);
   for(let i=-1;i<=1;i++){
     const t=i*.82;
-    a.panel(x+Math.sin(t)*r,y+h-.95,z+Math.cos(t)*r,.47*r,.99,'window',[0,t,0]);
+    const u=x+Math.sin(t)*r,v=z+Math.cos(t)*r;
+    a.box(u,y+h-.921,v,.551*r,1.123,.087,iron,[0,t,0]);
+    a.panel(u+Math.sin(t)*.052,y+h-.941,v+Math.cos(t)*.052,.47*r,.99,'window',[0,t,0]);
+    a.box(u,y+h-1.435,v,.67*r,.11,.268,bronze,[0,t,0]);
   }
 }
 export function orrery(a,x,y,z,r){

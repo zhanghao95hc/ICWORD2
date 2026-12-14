@@ -1,12 +1,11 @@
 import * as T from 'three';
 import {ease} from './choreography.js';
 import {schematics,ink} from './schematics.js';
-import {company} from './combatants.js';
+import {company,tones} from './combatants.js';
 import {PI,TAU} from './materials.js';
 
 const v=(...args)=>new T.Vector3(...args),sin=Math.sin,cos=Math.cos;
 const aqua=0x24faff,amber=0xffb335,mint=0x44ffad,pearl=0xfff1cd;
-const tones={crab:0x59ecdd,fish:0xff5585,cicada:0xa6fa5d,shell:0xb370ff,jelly:0x19eaff,bug:0xff4025,dragon:0x8871ff,ray:0xf244ed};
 
 // All trails, dial markings, shard streaks and filaments share one vertex buffer.
 // Depth test stays enabled, including for the back half of a ring around a character.

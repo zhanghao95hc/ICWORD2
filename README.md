@@ -10,7 +10,14 @@
 
 ## 本次更新
 
-**4.2.1 版 · 战场箭头与精简指令栏**
+**4.3.0 版 · 铜檐与灯影**
+
+- 潮汐港的钟表铺用暖光和赤铜拱门，旧海关用冷光和青釉门框。登上高街时，前排屋顶会逐渐让出视线。开启目标指引后，左上角罗盘的青色指针指向当前目标，靠近后自动收起。
+- 陆汐的发夹与眼睛细节跟随朝向变化。近景对话优化了人物点头和转身时的脸部轮廓，辛岚也有了独立的战斗眨眼动作。
+- 地图上的电光水母、赤甲虫、逆流鳐与战斗共用骨骼和材质。八种敌人的金属配件和晶体反光按场景光照呈现。
+- 重新打磨了探索提示、对话框、手记和战斗指令栏。战斗中依旧先选招式，再确认目标。
+
+**战场箭头与精简指令栏**
 
 1. 先在「攻击」「技能」或「联携」里选一招，战场上会出现目标箭头。左下角显示技能数据，右下角只保留操作栏。
 2. 单体攻击用方向键、Q / E 或 Tab 换目标，也可以点击怪物或左上角状态卡。金色箭头指向选中的怪物。群攻时，每个存活敌人头顶都会出现青色箭头。稳压母线则标出所有在场队员。关闭动态效果时箭头停止浮动。
@@ -150,7 +157,7 @@
 
 ## 项目入口
 
-[序章地图与玩法实机画面](docs/prologue.md)　·　[关卡与电路设计](docs/design.md)
+[4.3 实机对照](docs/verification.md)　·　[序章地图与玩法实机画面](docs/prologue.md)　·　[关卡与电路设计](docs/design.md)
 
 [独立游戏压缩包](release/硅海回声-雾中归航-Demo.zip)内含离线 HTML 和游玩说明。下载后解压运行。
 
@@ -160,6 +167,7 @@
 - 使用 WebGL 2 和深度纹理绘制场景，技能轨迹在三维场景中渲染，Canvas 2D 和 DOM 呈现地图引导、插画与界面，Web Audio 实时演奏四套配乐及音效。画面按 1600 × 900 等比缩放。
 - 需要 Node.js 开发环境。npm ci 安装依赖，npm run art 重新切分图集，npm run build 打包引擎、媒体和独立 HTML。Three.js 授权文本在 docs/three-license.txt 及引擎文件内。
 - 测试需要本机 Chrome。node tools/check.cjs release/硅海回声.html 验证完整路线，追加 --direct 验证基础装备。npm run test:town 检查路网与支线，npm run test:depth 和 npm run test:motion 检查景深、光影、移动与音频。
+- npm run test:art 复拍七区与四处战场，检查罗盘方位、引导开关和三种地图敌人的动作，截图保存在 output/playwright/art-review/。
 - npm run test:silicon 验证船钟频率与节奏、吊桥通行、旧档迁移、复测和七区四战场的实机画面，截图保存在 output/playwright/silicon/。
 - npm run test:targets 验证四处战场的箭头位置、浮动范围、面板占比、选招、切换目标、取消、联携和复苏。截图保存在 output/playwright/targets/。
 - npm run test:history 验证分层菜单、恢复目标、逐回合记录、键盘与点击隔离、结算和重试。截图保存在 output/playwright/history/。

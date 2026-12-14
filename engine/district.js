@@ -1,3 +1,4 @@
+import {storefront,bezel} from './joinery.js';
 import * as T from 'three';
 import {PI,TAU} from './materials.js';
 import {maps,height} from './terrain.js';
@@ -80,8 +81,9 @@ export function facade(a,x,y,z,w,d,style,levels=2){
       for(let i=0;i<3;i++)a.plant(u+(i-1)*.55,y+3.28,z+.34,1.15+i*.15,i===1?'pink':'ivy',false);
     }
   }
-  a.panel(x,y+1.33,z+.14,2.05,2.6,style==='pump'?'lift':'portal');
+  a.panel(x,y+1.33,z+.14,2.05,2.6,style==='pump'||custom?'lift':'portal');
   a.arch(x,y+1.68,z+.19,1.01);
+  if(levels>1)storefront(a,x,y,z,w,d,style,H);
   for(let j=0;j<3;j++)a.box(x,y+.03+j*.073,z+.73-j*.22,2.34-.13*j,.092,.25,'brick',no,[2,1]);
   const rise=d*.37;
   for(const k of [-1,1]){
@@ -103,8 +105,8 @@ export function facade(a,x,y,z,w,d,style,levels=2){
     if(!clock)a.cog(x,cy,z+.54,r*1.22,.08);
   }
   if(custom||style==='pump')a.panel(x,y+H-.93,z+.39,1.24,1.89,'banner');
-  a.glow(x,y+1.1,z+.68,0xffa139,2.4,.61);
-  if(shop||custom)a.lamp(x,y+1.67,z+.86,0xff9c32,6.7,4.3);
+  a.glow(x,y+1.1,z+.68,custom?0x5dd3ed:0xffa139,2.4,.52);
+  if(shop||custom)a.lamp(x,y+1.67,z+.86,custom?0x84dce9:0xff9c32,custom?5.4:5.9,4.3);
 }
 function fountain(a,x,y,z){
   for(const [r,h,q,m] of [[1.34,.16,.3,'quaywall'],[1.23,.36,.16,'brick'],[.49,.69,.85,'brass'],[.86,1.13,.16,'brick']]){
@@ -216,7 +218,8 @@ export function quay(a){
     a.lantern(k*2.37,0,4.84,1,1.65,true);
     a.pot(k*3.08,4.7,.92,k<0?'pink':'daisy');
     a.lantern(k*2.4,0,-2.64,1,2.16,true);
-    a.lantern(k*2.39,2.4,-8.12,.97,1.64);
+    // Keep the globes and their halos clear of the foreground roof cut.
+    a.lantern(k*2.49,2.4,-8.81,.97,1.64);
     a.pot(k*2.79,-8.4,1.02,'daisy',2.4);
     a.pot(k*8.59,-1.99,1.13,'leaves');
     a.lantern(k*9.1,.09,-4.78,.87,1.76);
@@ -254,6 +257,11 @@ export function quay(a){
   fountain(a,0,2.4,-11.04);
   for(const k of [-1,1])a.floor(k*5.62,-10.95,5.8,.63,'mosaic',9,1,2.418);
   a.rail(-8.06,-5.72,-13.93,2.4);a.rail(-2.22,2.47,-13.93,2.4);
+  // Continue the retaining wall behind the parapet between the stairs
+  // and the instrument shop. The narrow strip used to open onto the sky.
+  a.box(1.76,.65,-16.14,1.76,3.46,4.31,'quaywall',no,[1,2]);
+  a.floor(1.76,-16.14,1.76,4.31,'moss',1,2,2.388);
+  for(let i=0;i<4;i++)a.panel(1.78,2.605,-14.46-i*.73,1.62,1.18,i%2?'ivy':'daisy',[-.61,-.13,0]);
   a.rail(-8.96,.96,-20.86,3.9);
   a.rail(-8.98,-5.78,-17.12,3.9,true,.54);a.rail(-2.21,.93,-17.12,3.9,true,.54);fence(a,-8.91,-20.95,-17,3.9);fence(a,.93,-21,-17,3.9);
   a.tree(-7.9,-20.17,4.76,'autumn',3.9);
@@ -383,6 +391,8 @@ export function interior(a){
     const x=i*2.35;
     a.panel(x,2.42,-5.81,2.31,4.52,Math.abs(i)===1?'window':clock?'horology':'register',no,[1,2]);
     a.column(x-1.14,-5.68,5,.128,'wood');
+    bezel(a,x,2.699,-5.718,2.15,3.48,clock?oak:sea);
+    a.box(x,2.436,-5.692,2.14,.11,.139,'wood');
     a.box(x,.44,-5.29,2.33,.89,1.14,'walnut');
     if(i%2)a.lantern(x,1.18,-4.97,.91,0,true);
   }

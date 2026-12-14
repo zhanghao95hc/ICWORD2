@@ -4,11 +4,12 @@ import {Builder} from './props.js';
 import {fields,finishArena} from './battlefields.js';
 import {silicon} from './silicon.js';
 import {places} from './places.js';
-import {texture,textures,ground,X,Z,PI,TAU,rad} from './materials.js';
+import {textures,ground,X,Z,PI,TAU,rad} from './materials.js';
 import {daylight,details,wind} from './air.js';
 import {lens} from './lens.js';
 import {residents} from './residents.js';
 import {duelCamera} from './choreography.js';
+import {encounter} from './combatants.js';
 import {resonance} from './resonance.js';
 export {choreography,sampleDuel} from './choreography.js';
 import {performers} from './stride.js';
@@ -40,11 +41,7 @@ export function create(canvas,img,opts){
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
   let high=opts.quality!==false,post=lens(renderer,high);
   const eye=new T.PerspectiveCamera(30,16/9,.3,120),ray=new T.Raycaster();
-  const install=performers(img),tex=new Map(),populate=residents(img),recent=new Map();
-  const spritePic=key=>{
-    if(!tex.has(key))tex.set(key,texture(img[key],true));
-    return tex.get(key);
-  };
+  const install=performers(img),populate=residents(img),recent=new Map();
   const origin=vec(),look=vec();
   let a=null,actors=new Map(),sun,focus=18,fresh=true,cameraYaw=0,close=0;
   const anchor=vec(),otherWorld=vec(),flarePt=vec();let swing=0,dialogYaw=0,orbit=0;
@@ -82,14 +79,14 @@ export function create(canvas,img,opts){
     rim.position.set(1,2,6);scene.add(rim);
     daylight(a,sun,look);
     places[name](a);details(a);silicon(a);particles(a);a.finish();
-    if(name!=='arena'){a.reveal=new T.Vector3();a.partner=new T.Vector3();a.frame={value:0};a.flares=a.scene.children.filter(o=>o.isSprite);a.sunTime={value:0};a.baseLevel={value:0}}
+    if(name!=='arena'){a.reveal=new T.Vector3();a.partner=new T.Vector3();a.frame={value:0};a.flares=a.scene.children.filter(o=>o.isSprite);a.sunTime={value:0};a.baseLevel={value:0};a.gallery={value:12}}
     if(a.reveal)a.scene.traverse(o=>{
       if(!o.isMesh||o.material.isShaderMaterial||o.material.transparent)return;
       const polished=['quaywall','wood','walnut','brick','slate','stone','cobble','moss','mosaic','brass','compass'].includes(o.name);
       if(polished)o.material.customProgramCacheKey=()=>o.name+'-patina';
       // Gently stipple architecture inside the actual sightline to the traveller. Shadow casting stays intact.
       o.material.onBeforeCompile=shader=>{
-        shader.uniforms.partner={value:a.partner};shader.uniforms.frame=a.frame;shader.uniforms.traveller={value:a.reveal};shader.uniforms.sunTime=a.sunTime;shader.uniforms.baseLevel=a.baseLevel;
+        shader.uniforms.partner={value:a.partner};shader.uniforms.frame=a.frame;shader.uniforms.traveller={value:a.reveal};shader.uniforms.sunTime=a.sunTime;shader.uniforms.baseLevel=a.baseLevel;shader.uniforms.gallery=a.gallery;
         shader.vertexShader='varying vec3 sight, townPos;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
           sight=mvPosition.xyz;
           vec4 objectPos=vec4(transformed,1.);
@@ -97,14 +94,18 @@ export function create(canvas,img,opts){
             objectPos=instanceMatrix*objectPos;
           #endif
           townPos=(modelMatrix*objectPos).xyz;`);
-        shader.fragmentShader='uniform vec3 traveller,partner;uniform float frame; uniform float sunTime,baseLevel; varying vec3 sight,townPos;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+        shader.fragmentShader='uniform vec3 traveller,partner;uniform float frame; uniform float sunTime,baseLevel,gallery; varying vec3 sight,townPos;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+          // The upper promenade looks over two storeys. Uncover the whole
+          // gallery, including the animated instruments, down to its finished ceiling.
+          if(townPos.y>gallery && townPos.z>-8.43 && townPos.z<-1.88
+            && abs(abs(townPos.x)-5.57)<3.54)discard;
           vec2 p=sight.xy/sight.z;
           vec2 A=traveller.xy/traveller.z;
           vec2 AB=partner.xy/partner.z-A;
           float u=clamp(dot(p-A,AB)/max(1.e-6,dot(AB,AB)),0.,frame);
           vec3 focusPoint=mix(traveller,partner,u);
           float ahead=sight.z-focusPoint.z;
-          if(ahead>.42&&townPos.y>baseLevel+.17){
+          if(ahead>.42&&townPos.y>baseLevel+.17 && !(gallery<3.2 && townPos.z>-8.43 && townPos.y<3.16)){
             vec2 q=(p-A-u*AB)*focusPoint.z;
             float cut=(1.-smoothstep(.83+.37*frame,1.94+.57*frame,length(q*vec2(1.,.74))))*smoothstep(.42,1.12,ahead);
             if(cut>.001&&fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))<cut*.996)discard;
@@ -138,21 +139,6 @@ export function create(canvas,img,opts){
     if(a.battlefield){a.sunTime=a.clock;finishArena(a)}
     wind(a);
     fresh=true;
-  }
-  function actor(id,map,x,y,z,h,flip=false,hover=0){
-    let p=actors.get(id);
-    if(!p){
-      const mat=new T.MeshLambertMaterial({map,alphaTest:.4,side:T.DoubleSide,emissiveMap:map,emissive:0xb1b1b1});
-      const body=a.mesh(new T.PlaneGeometry(1,1).translate(0,.5,0),mat,0,0,0,true);
-      body.name=id;body.receiveShadow=true;
-      const shadow=a.contact(x,y,z,h*1.37,h*.77,.97);shadow.name='foot'+id;
-      p={body,shadow};actors.set(id,p)
-    }
-    const {body,shadow}=p;
-    body.visible=shadow.visible=true;body.material.map=body.material.emissiveMap=map;
-    body.scale.set((flip?-1:1)*h*map.image.width/map.image.height,h,1);
-    body.position.set(x,y+.02+hover,z);body.rotation.y=cameraYaw;
-    shadow.position.set(x,y+.029,z);
   }
   function aim(name,s,t,dt,combat){
     if(!a||a.key!==name||a.pic!==combat?.pic||high!==(opts.quality!==false)){
@@ -200,7 +186,8 @@ export function create(canvas,img,opts){
     if(a.reveal){
       a.reveal.set(x,y+.83,z).applyMatrix4(eye.matrixWorldInverse);
       a.partner.copy(close?otherWorld:vec(x,y+.83,z)).applyMatrix4(eye.matrixWorldInverse);
-      a.frame.value=close;a.baseLevel.value=y;a.sunTime.value=t
+      a.frame.value=close;a.baseLevel.value=y;a.sunTime.value=t;
+      a.gallery.value=name==='quay'?T.MathUtils.lerp(10,3.158,T.MathUtils.smoothstep(-z,5.25,8.08)):128
     }
   }
   function project(x,y,h=0){
@@ -327,7 +314,9 @@ export function create(canvas,img,opts){
     for(const p of list){
       const x=X(p.x),z=Z(p.y),y=ground(a.key,x,z);
       if(p.actor&&a.residents.draw(p,s,cameraYaw,t,dt,opts.motion))continue;
-      if(p.actor)actor(p.id,spritePic(p.actor),x,y,z,p.height/90,p.actor!=='jelly'&&p.actor!=='ray'&&p.x<s.x-30,p.flying?.27+.075*Math.sin(t*2.4+p.x):0);
+      if(!p.actor)continue;
+      if(!actors.has(p.id))actors.set(p.id,encounter(a,p.actor));
+      actors.get(p.id).show(opts.motion?t:0,cameraYaw,{x,y,z,h:p.height/90,flip:p.actor==='bug'&&p.x>s.x+30});
     }
     a.team??={};
     for(const member of Object.values(a.team))member.display(false);
@@ -352,5 +341,5 @@ export function create(canvas,img,opts){
     if(!a)return;
     post.present();ctx.drawImage(canvas,0,0,ctx.canvas.width,ctx.canvas.height);
   },stats:()=>({combat:a?.duel?.stats(),field:a?.battlefield?.map,hero:a?.team?.lu?.stats(),people:{...a?.residents.stats(),...Object.fromEntries(
-    Object.entries(a?.team||{}).filter(([id])=>id!=='lu').map(([id,member])=>['party-'+id,member.stats()]))},zoom:close,cache:[...recent.keys()],map:a?.key,meshes:a?.scene.children.length,geometries:renderer.info.memory.geometries,reflection:a?.scene.children.some(v=>v.isReflector),shadow:sun?.shadow.map?.width,focus,eye:eye.position.toArray()})}
+    Object.entries(a?.team||{}).filter(([id])=>id!=='lu').map(([id,member])=>['party-'+id,member.stats()]))},zoom:close,cache:[...recent.keys()],map:a?.key,encounters:[...actors.values()].filter(p=>p.body.visible).map(p=>p.stats()),meshes:a?.scene.children.length,geometries:renderer.info.memory.geometries,reflection:a?.scene.children.some(v=>v.isReflector),shadow:sun?.shadow.map?.width,focus,eye:eye.position.toArray()})}
 }

@@ -62,14 +62,29 @@ fs.mkdirSync(dir,{recursive:true});
       const arena=new Faces.Builder(new Faces.Scene(),img,'arena');arena.battlefield=Faces.fields.jelly;
       const crew=Faces.company(arena),units=ids.map(id=>({id,hp:88,guard:false})),foes=formation(0);
       const f={...HD.sampleDuel(null,0,true),pic:'jelly',units,foes,tech:'idle',actor:'lu',targets:['enemy'],focusId:'enemy',intro:1,life:55,hp:79};
-      for(const [name,t] of [['battle',2],['lu-blink',1.44],['qi-blink',.06]]){
+      for(const [name,t] of [['battle',2],['lu-blink',1.44],['qi-blink',.06],['captain-blink',2.41]]){
         stage3D.paint('arena',s,[],t,1/30,f);
         const pt=stage3D.impactLabel('lu');
         capture(name,pt.x-152,pt.y-202,735,345)
       }
+      // Exercise the same uniforms and camera as live play. Sample every
+      // party member at rest, working, bracing and taking a hit.
+      const poses=document.createElement('canvas'),ctx=poses.getContext('2d');
+      poses.width=7*188;poses.height=3*205;
+      for(const [row,id] of ids.entries()){
+        for(const [col,[kind,seconds]] of [['idle',0],['spread',.12],['spread',.23],['spread',.38],['guard',.32],['strike',.56],['heal',.28]].entries()){
+          const clip=kind==='idle'?null:HD.choreography(kind);
+          const hit=kind==='strike',tech=hit?'jelly':kind==='spread'?['spectrum','buck','fanout'][row]:kind;
+          const frame={...f,...HD.sampleDuel(clip,seconds,true),actor:id,tech,source:'enemy',targets:hit?[id]:['enemy']};
+          stage3D.paint('arena',s,[],2,1/60,frame);
+          const c=stage3D.impactLabel(id);
+          ctx.drawImage($('stage'),Math.round(c.x)-94,Math.round(c.y)-157,188,205,188*col,row*205,188,205)
+        }
+      }
+      images['action-faces']=poses.toDataURL().split(',')[1];
       cam.position.set(0,4.6,17);cam.lookAt(0,1.165,0);cam.updateMatrixWorld(true);
       const actors=crew.update(f,2,0,{},cam),checks=[];
-      for(const [id,eyeX,eyeY,jawX,jawY] of [['lu',85,52,83,64],['qi',90,60,87,71]]){
+      for(const [id,eyeX,eyeY,jawX,jawY] of [['lu',85,52,83,64],['qi',90,60,87,71],['captain',90,55,86,63]]){
         const m=actors[id].body,{skinWeight,position}=m.geometry.attributes;
         let minimum=1,count=0;
         for(let k=0;k<position.count;k+=2){

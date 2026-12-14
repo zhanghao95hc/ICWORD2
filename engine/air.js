@@ -16,6 +16,7 @@ export function daylight(a,light,look){
 
 // Bend the tips in the same world-space wind field in both the colour pass and the sun's depth pass.
 export function wind(a){
+  const bent=new Set();
   const leaves=new Set(['leaves','pine','autumn','grass','pink','ivy','daisy','banner','limeLeaves']);
   for(const o of a.scene.children){
     if(!leaves.has(o.name))continue;
@@ -30,9 +31,14 @@ export function wind(a){
         transformed.z+=amount*.62*cos(1.78*gustTime+position.z*.61+position.x);
         transformed.y+=amount*.42*gust;`);
     };
-    const old=o.material.onBeforeCompile;
-    o.material.onBeforeCompile=sh=>{old(sh);bend(sh)};
-    o.material.customProgramCacheKey=()=>o.name+'-leaves';
+    // Shadow-casting flower boxes and the inset garden share paint.
+    // Install the colour pass once per material, the depth pass per caster.
+    if(!bent.has(o.material)){
+      bent.add(o.material);
+      const old=o.material.onBeforeCompile;
+      o.material.onBeforeCompile=sh=>{old(sh);bend(sh)};
+      o.material.customProgramCacheKey=()=>o.name+'-leaves'
+    }
     if(o.castShadow){
       const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:o.material.map,alphaTest:o.material.alphaTest,side:T.DoubleSide});
       depth.onBeforeCompile=bend;depth.customProgramCacheKey=()=>o.name+'-wind-depth';

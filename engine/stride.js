@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {readSheet,relief,surfaceY} from './relief.js';
+import {readSheet,relief,surfaceY,registerFace} from './relief.js';
 import {ground,X,Z,maps,strideLength} from './terrain.js';
 
 const TAU=2*Math.PI,Q=TAU/8;
@@ -8,6 +8,9 @@ const {clamp,smoothstep:smooth,damp,lerp}=T.MathUtils;
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const mod=a=>((a%8)+8)%8;
 const eyelids=[[51,62,30],[60,69,34],[65,65,27],null,null,null,[46,46,28],[46,53,29]];
+// Local atlas centres of Lu's paired brass clips. They disappear behind
+// the head when she turns her far temple to the camera.
+const pins=[[66,21],null,null,null,null,[45,21],[57,20],[62,22]];
 const sockets=[[[46,46],[65,46]],[[48,48],[65,49]],[[55,45],[55,45]],[[65,48],[44,51]],
   [[64,45],[46,49]],[[66,51],[48,46]],[[56,46],[56,46]],[[46,48],[62,47]]];
 const single=id=>[[id,0,0,0],[1,0,0,0]];
@@ -109,13 +112,31 @@ function buildFigure(sheet,d,suit){
   result.computeBoundingSphere();result.boundingSphere.radius+=.34;result.computeBoundingBox();
   return result;
 }
-function costume(sheet,blink,clock){
+function costume(sheet,blink,clock,clip){
   const mat=new T.MeshLambertMaterial({map:sheet.map});
   mat.onBeforeCompile=shader=>{
-    Object.assign(shader.uniforms,{eyeInfo:blink,walkLight:clock});
-    shader.fragmentShader='uniform vec4 eyeInfo;uniform float walkLight;\n'+shader.fragmentShader
+    registerFace(shader);
+    Object.assign(shader.uniforms,{eyeInfo:blink,walkLight:clock,hairpin:clip});
+    shader.fragmentShader='uniform vec4 eyeInfo;uniform float walkLight;uniform vec2 hairpin;\n'+shader.fragmentShader
     .replace('#include <map_fragment>',`#include <map_fragment>
       vec2 cell=floor(vec2(vMapUv.x,1.-vMapUv.y)*vec2(textureSize(map,0)));
+      if(hairpin.x>0.){
+        vec2 local=cell-hairpin;
+        // Two offset brass bars, with dark recesses and contrasting end pins.
+        float track=local.y+floor((local.x+1.)*.375);
+        if(abs(local.x)<=4.&&abs(track)<=2.){
+          bool tip=abs(local.x)==4.;
+          vec3 metal=mix(vec3(.37,.159,.031),vec3(1.,.688,.253),.5-.11*local.x);
+          if(abs(track)==1.)diffuseColor.rgb=tip?vec3(1.,.817,.352):metal;
+          else if(!tip)diffuseColor.rgb*=.42;
+        }
+        if(eyeInfo.x>0.){
+          float dx=min(abs(cell.x-eyeInfo.x),abs(cell.x-eyeInfo.y));
+          float dy=cell.y-eyeInfo.z;
+          float iris=step(dx,1.5)*step(0.,dy)*step(dy,2.)*(1.-smoothstep(.06,.21,diffuseColor.r));
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.016,.23,.32)*(.16+.4*dy),iris*.86);
+        }
+      }
       if(eyeInfo.w>.01){
         float dx=min(abs(cell.x-eyeInfo.x),abs(cell.x-eyeInfo.y));
         float dy=cell.y-eyeInfo.z;
@@ -141,6 +162,7 @@ function costume(sheet,blink,clock){
 function outline(sheet){
   const mat=new T.MeshBasicMaterial({map:sheet.map,depthWrite:false,depthFunc:T.GreaterDepth});
   mat.onBeforeCompile=sh=>{
+    registerFace(sh);
     sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
       vec2 p=1.4/vec2(textureSize(map,0));
       float edge=min(min(texture2D(map,vMapUv+vec2(p.x,0.)).a,texture2D(map,vMapUv-vec2(p.x,0.)).a),
@@ -180,8 +202,8 @@ export function performers(img){
   setTimeout(prepare,30);
   return function install(a,id){
     const suit=uniforms[id],H=suit.height,sheet=id==='lu'?traveller:companions;
-    const blink={value:new T.Vector4()},clock={value:0};
-    const body=new T.SkinnedMesh(fit(suit,2),costume(sheet,blink,clock));
+    const blink={value:new T.Vector4()},clock={value:0},clip={value:new T.Vector2()};
+    const body=new T.SkinnedMesh(fit(suit,2),costume(sheet,blink,clock,clip));
     const guide=new T.SkinnedMesh(body.geometry,outline(sheet));
     body.name=id+'-volume';body.renderOrder=2;guide.renderOrder=1;
     body.castShadow=body.receiveShadow=true;
@@ -242,7 +264,9 @@ export function performers(img){
       const time=motion?t+suit.offset*3:0,air=Math.sin(time*2.73+.49*Math.sin(time*1.3));
       clock.value=time;
       const eye=eyePosition(suit,d),shut=motion&&eye?1-smooth(Math.abs((time+1.4)%4.3-2.95),.043,.084):0;
-      if(eye)blink.value.set(112*d+eye[0],112*d+eye[1],eye[2]+112*suit.row,shut);else blink.value.w=0;
+      const pin=id==='lu'&&pins[d];
+      if(pin)clip.value.set(112*d+pin[0],pin[1]);else clip.value.x=0;
+      if(eye)blink.value.set(112*d+eye[0],112*d+eye[1],eye[2]+112*suit.row,shut);else blink.value.set(0,0,0,0);
       const pitch=clamp(residue,-.43,.43)*.32;
       const angle=camera+pitch;
       body.position.set(x,floor+.006,z);body.rotation.y=angle;body.scale.setScalar(H);

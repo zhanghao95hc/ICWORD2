@@ -4,6 +4,7 @@ import {expressions,expressionKey} from './expressions.js';
 import {ease as e} from './choreography.js';
 
 const v=(...p)=>new T.Vector3(...p),sin=Math.sin,cos=Math.cos;
+export const tones={crab:0x59ecdd,fish:0xff5585,cicada:0xa6fa5d,shell:0xb370ff,jelly:0x19eaff,bug:0xff4025,dragon:0x8871ff,ray:0xf244ed};
 const parts=['jelly','bug','dragon','ray'];
 const shape={
   jelly:[224,3.142,.22,.68],bug:[182,3.02,.53,.46],dragon:[222,3.32,.397,.705],ray:[152,2.82,.504,.23]
@@ -23,16 +24,41 @@ const contacts={
 };
 const mound=(x,y,w,h,d)=>d*Math.exp(-1.5*((x/w)**2+(y/h)**2));
 function skin(a,art,id,geo,boneCount){
-  const face={value:new T.Vector3()},glow={value:new T.Color()},flash={value:0},fade={value:0},tint={value:0};
+  const face={value:new T.Vector4()},portrait={value:new T.Vector2()},clock={value:0},
+    enamel={value:art.faces?0:boneCount===7?.78:.39},glow={value:new T.Color()},flash={value:0},fade={value:0},tint={value:0};
   const mat=new T.MeshLambertMaterial({map:art.map});
   mat.onBeforeCompile=shader=>{
-    Object.assign(shader.uniforms,{glow,flash,fade,tint,expression:face,expressionKeys:{value:art.faces||art.map}});
-    shader.fragmentShader='uniform sampler2D expressionKeys; uniform float flash,fade,tint; uniform vec3 glow,expression;\n'+shader.fragmentShader
+    Object.assign(shader.uniforms,{glow,flash,fade,tint,portrait,enamel,phase:clock,expression:face,expressionKeys:{value:art.faces||art.map}});
+    shader.fragmentShader='uniform sampler2D expressionKeys; uniform float flash,fade,tint; uniform vec3 glow; uniform vec4 expression; uniform vec2 portrait; uniform float enamel,phase;\n'+shader.fragmentShader
       .replace('#include <map_fragment>',`#include <map_fragment>
+        vec2 pixel=vec2(vMapUv.x,1.-vMapUv.y)*vec2(textureSize(map,0));
+        float cheek=0.;
+        if(enamel>0.){
+          // Give the smaller, highly saturated escorts the same blue-black
+          // shadow, copper mounts and jewel highlights as the large machines.
+          vec3 paint=diffuseColor.rgb;
+          float value=dot(paint,vec3(.24,.63,.13));
+          float brass=smoothstep(.12,.48,paint.r-paint.b)*smoothstep(.05,.29,paint.g);
+          vec3 patina=mix(paint,vec3(.84,.95,1.11)*value,.31*enamel);
+          patina=mix(patina,vec3(1.18,.704,.272)*value,brass*.56);
+          diffuseColor.rgb=mix(vec3(.007,.011,.026),patina*(1.-.09*enamel),.87+.13*smoothstep(.01,.12,value));
+        }else{
+          // Only soften subpixel transitions inside the moving facial oval.
+          // Keep the nearest-neighbour hair, scarf and costume silhouette.
+          cheek=1.-smoothstep(.74,1.16,length((pixel-portrait)/vec2(15.,13.)));
+          if(cheek>0.){
+            vec2 p=vMapUv*vec2(textureSize(map,0))-.5;
+            ivec2 q=ivec2(floor(p));
+            vec2 u=smoothstep(.11,.89,fract(p));
+            vec3 top=mix(texelFetch(map,q,0).rgb,texelFetch(map,q+ivec2(1,0),0).rgb,u.x);
+            vec3 low=mix(texelFetch(map,q+ivec2(0,1),0).rgb,texelFetch(map,q+ivec2(1,1),0).rgb,u.x);
+            diffuseColor.rgb=mix(diffuseColor.rgb,mix(top,low,u.y),cheek*.68);
+          }
+        }
         if(expression.x>.5){
-          vec2 q=vec2(vMapUv.x,1.-vMapUv.y)*vec2(textureSize(map,0))-expression.xy;
+          vec2 q=pixel-expression.xy;
           if(q.x>0.&&q.x<32.&&q.y>0.&&q.y<24.){
-            if(expression.y>176.)q.y+=24.;
+            q.y+=expression.w;
             vec2 uv=q/vec2(textureSize(expressionKeys,0));
             vec4 face=mix(texture(expressionKeys,uv),texture(expressionKeys,uv+vec2(.5,0.)),expression.z);
             diffuseColor.rgb=face.rgb+(1.-face.a)*diffuseColor.rgb;
@@ -43,7 +69,18 @@ function skin(a,art,id,geo,boneCount){
         float edge=rim*(.27+.73*smoothstep(-.6,.75,normal.y));
         outgoingLight=outgoingLight*.57+diffuseColor.rgb*.77;
         if(tint<0.)outgoingLight*=vec3(.35,.41,.51);
-        outgoingLight+=glow*(edge*(.46+tint)+diffuseColor.rgb*tint*.38)+flash*vec3(.8,.64,.44);
+        vec3 ink=diffuseColor.rgb;
+        float gold=smoothstep(.12,.47,ink.r-ink.b)*smoothstep(.055,.285,ink.g);
+        float sheen=pow(max(0.,cos(dot(pixel,vec2(.066,.059))+phase*1.63)),19.);
+        float key=smoothstep(-.27,.64,normal.y-.46*normal.x);
+        // Local reflections travel over gold and enamel, never over the face.
+        outgoingLight+=gold*(1.-cheek)*key*(.077+sheen*.39)*vec3(1.,.68,.28);
+        outgoingLight+=glow*(edge*(.31+tint)+ink*tint*.38)*(1.-.73*cheek)
+          +flash*vec3(.8,.64,.44)*(1.-.62*cheek);
+        if(enamel>0.){
+          float rimLight=key*(.16+edge)*smoothstep(.032,.26,ink.g+ink.b);
+          outgoingLight+=rimLight*vec3(.057,.18,.239);
+        }
         if(fade>.0){
           vec2 cell=floor(vMapUv*vec2(textureSize(map,0))*.33);
           float grain=fract(sin(dot(cell,vec2(31.18,71.17)))*43758.54);
@@ -79,7 +116,7 @@ function skin(a,art,id,geo,boneCount){
     return {id,form:body.userData.form,pose:body.userData.pose,triangles:g.index.count/3,depth:g.boundingBox.max.z-g.boundingBox.min.z,
       bones:bones.length,angles:bones.map(b=>b.rotation.z),socket:socket.toArray(),position:body.position.toArray(),flash:flash.value}
   }
-  return {body,shadow,face,bend,place,socket,center,stats}
+  return {body,shadow,face,portrait,clock,bend,place,socket,center,stats}
 }
 // Use a vertex on the actual skinned palm, eye, or muzzle to light the instrument or the charging creature.
 function closestVertex(g,[x,y]){
@@ -169,6 +206,9 @@ function ally(a,art,row){
         pose=settle?1:early?(f.u<.14?1:3):f.support?3:f.tech==='pump'||f.duet||f.spread?2:4;
       }else pose=settle?1:early?1:3;
     }
+    p.clock.value=t;
+    const [fx,fy]=features[row][pose];
+    p.portrait.value.set(176*pose+fx,176*row+fy);
     const lid=(t+row*1.37)%(row?3.71:4.07);
     expressionKey(p.face.value,pose===0?row:-1,e(lid,1.38,1.414)*(1-e(lid,1.472,1.498)));
     const accent=(f.spread||f.duet)&&cast?sin(Math.PI*d)*.12:0;
@@ -244,7 +284,8 @@ function guardian(a,art,id){
   const p=skin(a,art,id,geo,8);
   const leads=contacts[id].map(point=>closestVertex(geo,point));
   p.pads=leads.map(()=>v());
-  p.draw=(f,t,yaw,color)=>{
+  p.draw=(f,t,yaw,color,field)=>{
+    p.clock.value=t;
     const a=f.counter?f.ready:0,b=f.counter?f.act:0,d=f.counter?f.drive:0;
     const hurt=!f.counter&&!f.support?f.kick:0;
     const die=f.life<=0?e(f.u,f.last+.046,f.end-.016):0;
@@ -279,6 +320,13 @@ function guardian(a,art,id){
         const side=i?1:-1;
         p.bend(3+i,.07*side,.37,side*(.119*r+.33*a-.194*b-.22*crush),.16*w,.197*w*side);
       }
+    }
+    if(field){
+      const {x,y,z,h,flip}=field;
+      p.place(geo,'idle',x,y+.256+h*(.034*r+.014*w),z,h,yaw,.021*r,color,0,0);
+      if(flip)p.body.scale.x=-h;
+      p.shadow.position.y=y+.046;
+      return
     }
     // Separate arcs for the bell's rebound, the dive, the serpent's coil, and the ray's bank.
     const bounce=[.15*snap-.069*lag+.21*a,.279*a+.195*snap-.12*crush,.11*a-.033*d,.41*a-.24*crush+.136*lag][index];
@@ -323,6 +371,7 @@ function escort(a,sheet,kind){
   const p=skin(a,sheet,kind,geo,7);
   p.pads=[p.socket];
   p.draw=(f,t,yaw,col,slot)=>{
+    p.clock.value=t;
     const hover=i!==0,wind=sin(t*(3.1+i*.28)+slot*1.85),tuck=f.counter?f.ready:0;
     const strike=f.counter?f.drive:0,snap=f.counter?f.impulse:0;
     const recoil=!f.counter&&!f.support?f.kick:0;
@@ -343,6 +392,21 @@ function escort(a,sheet,kind){
     p.place(geo,pose,x+.596*strike-.202*tuck-.256*recoil,y+.167*tuck+.105*snap-(hover?.17:0)*Number(f.stun),
       z+.115*strike,size*.92,yaw+.13*tuck-.17*strike,.048*breath+.16*tuck-.189*strike+.171*recoil-(1-limp)*.69,
       col,tuck+.83*strike,f.motion&&!f.counter&&!f.support?f.peak*.25:0,fade)
+  };
+  return p
+}
+// Use the same tentacles, wing roots, fins, relief and paint at the encounter
+// site as in combat. The map camera is higher and the models are at party scale.
+export function encounter(a,id){
+  if(!a.fieldSheet){
+    a.fieldSheet=readSheet(a.images.guardians,.57);
+    a.track.push(a.fieldSheet.map)
+  }
+  const p=guardian(a,a.fieldSheet,id);
+  const idle={counter:false,support:true,life:1,stun:false};
+  p.show=(t,yaw,field)=>{
+    p.body.visible=p.shadow.visible=true;
+    p.draw(idle,t,yaw,tones[id],field)
   };
   return p
 }

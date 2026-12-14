@@ -14,9 +14,24 @@ export function readSheet(image,slope){
   const map=texture(el,true);map.wrapS=map.wrapT=T.ClampToEdgeWrapping;
   return {map,data,slope}
 }
+// A nod or a three-quarter turn can project several pixels of an extruded
+// cheek across the mouth. Use the animated centre surface as the registration
+// reference, preserving real view depth, lighting, silhouettes and self-occlusion.
+export function registerFace(shader){
+  shader.vertexShader='attribute float cheekDepth;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+    #include <project_vertex>
+    if(cheekDepth!=0.){
+      mat4 joint=skinWeight.x*boneMatX+skinWeight.y*boneMatY+skinWeight.z*boneMatZ+skinWeight.w*boneMatW;
+      vec4 axis=bindMatrix*vec4(0.,.54,1.,0.);
+      vec3 relief=(modelViewMatrix*(bindMatrixInverse*(joint*axis))).xyz*cheekDepth;
+      vec3 mid=mvPosition.xyz-relief;
+      mvPosition.xy=mix(mvPosition.xy,mid.xy*(mvPosition.z/mid.z),.87);
+      gl_Position=projectionMatrix*mvPosition;
+    }`)
+}
 // Close both sides of each pixel contour, including internal cutouts. Taper at the edge.
 export function relief(row,face,art,depth,joint,form=null,{size:S=112,height:H=96,base=104}={}){
-  const pos=[],norm=[],uv=[],tris=[],bones=[],weights=[];
+  const pos=[],norm=[],uv=[],tris=[],bones=[],weights=[],cheeks=[];
   const cells=new Int32Array((S+1)*(S+1)).fill(-1);
   const solid=(i,j)=>i>=0&&i<S&&j>=0&&j<S&&art.data[((row*S+j)*art.map.image.width+face*S+i)*4+3]>120;
   // Feather the relief to a sub-pixel bevel around the outline and holes. This avoids a thick
@@ -47,6 +62,10 @@ export function relief(row,face,art,depth,joint,form=null,{size:S=112,height:H=9
       uv.push((face*S+i)/art.map.image.width,1-(row*S+j)/art.map.image.height);
       bones.push(...bone);weights.push(...weight);
     }
+    if(S===112){
+      const dz=(pos[3*off+2]-pos[3*off+5])*.5*smooth(y,.49,.677);
+      cheeks.push(dz,-dz)
+    }
     return off
   }
   function seam(a,b){tris.push(a,b+1,b,a,a+1,b+1)}
@@ -60,6 +79,7 @@ export function relief(row,face,art,depth,joint,form=null,{size:S=112,height:H=9
   }
   const g=new T.BufferGeometry();
   for(const [key,array,n] of [['position',pos,3],['normal',norm,3],['uv',uv,2],['skinWeight',weights,4]])g.setAttribute(key,new T.Float32BufferAttribute(array,n));
+  if(S===112)g.setAttribute('cheekDepth',new T.Float32BufferAttribute(cheeks,1));
   g.setAttribute('skinIndex',new T.Uint16BufferAttribute(bones,4));g.setIndex(tris);
   g.computeBoundingBox();g.computeBoundingSphere();g.boundingSphere.radius+=.23;
   return g;

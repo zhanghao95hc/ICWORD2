@@ -1,6 +1,19 @@
 /* The inspector and command deck share a baseline in the 1600 x 900 stage. */
 .battlePanel,.forecastBar,.battleHistory{position:absolute;border:1px solid #d6bb86bc;background:var(--etch),var(--glass);box-shadow:0 6px 22px #0007,inset 0 0 0 3px #041b2dbb;color:var(--ivory);font-variant-numeric:tabular-nums}
 #ui{--deck-width:858px}
+.battlePanel,.forecastBar,.commands{border-color:#dabe85b5}
+.battlePanel:before,.commands:before,.forecastBar:before{
+  content:'';position:absolute;inset:2px;pointer-events:none;
+  --lug:linear-gradient(90deg,#ffe7ac,#cf9757);
+  background:var(--lug) left top/17px 1px,var(--lug) left top/1px 9px,
+    var(--lug) right top/17px 1px,var(--lug) right top/1px 9px,
+    var(--lug) left bottom/17px 1px,var(--lug) left bottom/1px 9px,
+    var(--lug) right bottom/17px 1px,var(--lug) right bottom/1px 9px;
+  background-repeat:no-repeat;opacity:.86
+}
+.forecastBar{background:linear-gradient(110deg,color-mix(in srgb,var(--tone) 13%,transparent),transparent 36%),var(--glass)}
+.forecastBar:after{content:'';position:absolute;right:173px;top:7px;width:183px;height:30px;background:var(--traces);opacity:.34;pointer-events:none}
+.forecastBar:has(small):after{display:none}
 .battlePanel{left:30px;bottom:21px;width:452px;height:214px}
 .forecastBar{right:30px;bottom:191px;height:44px;width:var(--deck-width);display:flex;align-items:center;gap:16px;padding-left:16px;font-size:18px;white-space:nowrap}
 .forecastBar strong,.forecastBar button,.battleTabs button,.battleHistory header,.battleHistory header>button{display:flex;align-items:center;gap:11px}
@@ -28,8 +41,8 @@
 .skillHeading strong{color:var(--ivory);font:bold 24px var(--serif)}
 .skillHeading span,.skillHeading small,.skillTotal span{font-size:17px}
 .skillHeading small,.skillTotal span{margin-left:auto;color:#c1dfe0}
-.skillTotal{height:43px;font-size:18px;color:var(--hot);border-bottom:1px solid #cfb27a4d;margin-bottom:3px}
-.skillTotal b{font:bold 30px/1 Georgia;color:#ffda88}
+.skillTotal{background:linear-gradient(90deg,#d79e331c,transparent 90%);height:43px;font-size:18px;color:var(--hot);border-bottom:1px solid #cfb27a4d;margin-bottom:3px}
+.skillTotal b{font:bold 31px/1 Georgia;color:#ffda88;text-shadow:0 1px #734a22,0 0 12px #fabb432e}
 .oneTarget{justify-content:space-between;height:27px}
 .oneTarget i,.areaTargets small{color:var(--aqua);font-style:normal}
 .areaTargets{display:flex;height:54px;align-items:center;white-space:nowrap}

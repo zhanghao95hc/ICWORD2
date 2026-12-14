@@ -97,9 +97,12 @@ function toMap(arrive=false){
   const leaders=ids.length>1?`<nav class="leaders" aria-label="切换领队">${ids.map((id,i)=>
     `<button data-id="lead${i}" tabindex="-1" aria-label="由${specialists[id].name}领队" aria-pressed="${id===(s.leader||'lu')}" title="${specialists[id].job}">
       <span class="cameo" data-photo="${id}"></span>${keycap(i+1)}<b>${specialists[id].name}</b></button>`).join('')}</nav>`:'';
-  show('map',`<div class="mapHeader"><svg class="windrose" viewBox="-48 -48 96 96" aria-hidden="true">${compass}</svg><div class="place">${names[s.map]}<span>${s.map==='vault'?'Ⅰ · B1':roman[routes.indexOf(s.map)]||'Ⅰ'}</span><em id="area"></em></div>
+  show('map',`<div class="mapHeader"><svg class="windrose" viewBox="-56 -56 112 112" aria-hidden="true">${compass}
+    <g id="bearing" opacity="0" stroke="#0b1c26" stroke-width="1.8" fill="#96ffec">
+      <path d="M0 -56L10 -40L0 -43L-10 -40Z"/><path d="M0 -29L5 -12L0 -15L-5 -12Z"/>
+    </g></svg><div class="place">${names[s.map]}<span>${s.map==='vault'?'Ⅰ · B1':roman[routes.indexOf(s.map)]||'Ⅰ'}</span><em id="area"></em></div>
   <div class="quest">${icon('pennant')} ${g.tip}</div></div>
-  <div class="mapControls"><span>${icon('coin')} ${s.coins}</span><button id="chart">${icon('chart')} 地图　${keycap('Tab')}</button><button id="log">${icon('book')} 旅程手记　${keycap('J')}</button></div>
+  <div class="mapControls"><span>${icon('coin')} ${s.coins}</span><button id="chart">${icon('chart')} 地图${keycap('Tab')}</button><button id="log">${icon('book')} 旅程手记${keycap('J')}</button></div>
   <div id="markers"></div><div id="near"></div>
   ${leaders}<aside class="tips mapTips">${keycap('W A S D')} 移动　${keycap('Shift')} 奔跑　${keycap('E')} 互动　${keycap('Esc')} 菜单</aside>`,
     Object.fromEntries(ids.map((id,i)=>['lead'+i,()=>chooseLeader(i)])),()=>journal());

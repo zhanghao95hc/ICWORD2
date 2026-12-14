@@ -18,7 +18,7 @@ function populate(){
   sites=siteList();let g=goal();closest=null;nearId='';preview='';
   $('markers').innerHTML=sites.map(p=>{
     p.main=g.obj===p.id;
-    return `<button class="point ${p.main?'main':''} ${p.type==='check'?'done':''} ${p.id==='seal'?'loot':''}" data-point="${p.id}" aria-label="${p.label}" title="${p.label}"><span>${icon(p.type)}</span><b>${p.label}</b></button>`
+    return `<button class="point ${p.main?'main':''} ${p.type==='check'?'done':''} ${p.id==='seal'?'loot':''}" data-point="${p.id}" data-kind="${p.type}" aria-label="${p.label}" title="${p.label}"><span>${icon(p.type)}</span><b>${p.label}</b></button>`
   }).join('');
   for(const p of sites)p.node=document.querySelector('[data-point="'+p.id+'"]');
   placeTags();
@@ -28,9 +28,18 @@ function placeTags(){
   const area=$('area');if(area)area.textContent=zone();
   let d=136;closest=null;
   const head=stage3D.project(s.x,s.y,1.13);
-  const placed=[];
+  const placed=[],needle=$('bearing');
+  if(needle)needle.setAttribute('opacity','0');
   for(const p of [...sites].sort((a,b)=>Number(b.main)-Number(a.main))){
     let a=stage3D.project(p.x,p.y,p.lift),dd=rangeTo(p);
+    if(needle&&p.main&&opts.guides&&dd>136){
+      // Project the destination at foot level, before marker clamping and
+      // label separation. The needle remains true as the camera pans.
+      const dest=stage3D.project(p.x,p.y),origin=stage3D.project(s.x,s.y);
+      const deg=Math.atan2(dest.x-origin.x,origin.y-dest.y)*180/Math.PI;
+      needle.setAttribute('transform','rotate('+deg.toFixed(1)+')');
+      needle.setAttribute('opacity','1')
+    }
     const distant=a.x<45||a.x>1555||a.y<112||a.y>799||dd>1000;
     p.node.hidden=!!(distant&&!p.main);
     if(p.node.hidden)continue;

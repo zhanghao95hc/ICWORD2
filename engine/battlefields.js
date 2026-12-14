@@ -281,7 +281,11 @@ function ravine(a){
   a.effects.push(t=>{
     for(const [i,[p,q,r,w]] of seeds.entries()){
       const u=(p+t*(.099+.062*q))%1;
-      temp.position.set(q*24-12+u*3.4+.61*sin(t*1.5+i),6.45-7.17*u,r*11-7.02+sin(t+i)*.35);
+      // Keep the falling leaves behind the combat line, including the
+      // airborne escort. Foreground gusts stay beyond the outside rails.
+      const x=q*24-12+u*3.4+.61*sin(t*1.5+i);
+      const span=3.62+7.38*T.MathUtils.smoothstep(Math.abs(x),7.6,9.75);
+      temp.position.set(x,6.45-7.17*u,r*span-7.02+sin(t+i)*.35);
       temp.rotation.set(t*3+i*.47,1.46*i+t*.96,sin(i+t*2.53));
       temp.scale.set(.087,.013,.048).multiplyScalar(.63+.7*w);temp.updateMatrix();
       leaves.setMatrixAt(i,temp.matrix)

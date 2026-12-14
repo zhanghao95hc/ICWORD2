@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {portal,bezel} from './joinery.js';
 import {arena} from './battlefields.js';
 import {tower,orrery} from './props.js';
 import {PI,TAU} from './materials.js';
@@ -46,12 +47,20 @@ function lab(a){
     a.box(x,1.82,-2.69,2.76,3.64,2.71,'brass');
     a.panel(x,1.74,-1.3,2.34,3.42,x<0?'portal':'lift');
     a.arch(x,2.43,-1.28,1.21,'brass');
+    portal(a,x,2.43,-1.18,1.21,x<0?0x985137:0x136376);
     a.pot(x-Math.sign(x)*1.72,-1.22,.73,'daisy')
   }
   a.box(-4.88,.62,-2.31,3.62,1.21,2.08,'wood',[0,0,0],[2,1]);
   a.box(-4.88,1.29,-2.31,3.87,.18,2.28,'walnut');
   a.box(-5.27,2.11,-2.46,2.22,1.59,.64,iron);
   a.panel(-5.27,2.11,-2.12,2.2,1.57,'scope');
+  bezel(a,-5.27,2.11,-2.088,2.18,1.56);
+  bezel(a,-4.88,.647,-1.215,3.39,.925,0x67372b);
+  for(let j=-1;j<=1;j++){
+    const x=-4.88+j*1.064;
+    a.box(x,.66,-1.122,.994,.734,.127,'walnut');
+    a.box(x,.66,-1.04,.283,.076,.082,gold)
+  }
   a.glow(-5.24,2.09,-1.95,0x36ffb2,2.28,.45);
   a.lantern(-3.47,1.38,-1.64,.76,0,true);
   a.cog(-2.32,1.82,-3.56,1.29,.31);a.cog(-1.26,.43,-3.53,.56,-.69);
@@ -165,6 +174,7 @@ function spire(a){
     a.box(k*7.4,1.76,.06,2.83,4.65,1.3,'brick');
     a.panel(k*7.4,1.57,.73,2.1,3.14,'lift');
     a.arch(k*7.4,2.33,.78,1.07,'brass');
+    portal(a,k*7.4,2.33,.871,1.07,0x303765);
     a.lantern(k*7.36,.12,7.78,1,1.94);
     a.tree(k*8.92,8.46,4.54,'autumn',-1);
     a.column(k*8.49,-7.62,9,.51,'brass',-1.51);

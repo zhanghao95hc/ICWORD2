@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {readSheet,relief} from './relief.js';
+import {readSheet,relief,registerFace} from './relief.js';
 import {X,Z,ground,clear} from './terrain.js';
 
 // Each view is a closed, rigged relief. Profile, rear quarter and back views have their own silhouette.
@@ -52,6 +52,7 @@ function wardrobe(a,art,row){
   const gleam={value:0};
   const mat=new T.MeshLambertMaterial({map:art.map,side:T.FrontSide});
   mat.onBeforeCompile=shader=>{
+    registerFace(shader);
     Object.assign(shader.uniforms,{gleam,atlasPixels:atlas,poseInfo:blink,lid:eyes});
     shader.fragmentShader='uniform float gleam;uniform vec4 poseInfo;uniform vec3 lid;uniform vec2 atlasPixels;\n'+shader.fragmentShader
       .replace('#include <map_fragment>',`#include <map_fragment>

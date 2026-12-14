@@ -1,5 +1,19 @@
 # 试玩版验证记录
 
+## 4.3.0 建筑、角色与战斗美术
+
+2026-12-15 在 Windows Chrome 中使用 Playwright 验证。[潮汐港广场](art-4.3/plaza.jpg)　·　[鸣泉栈桥遭遇](art-4.3/bridge.jpg)　·　[灯塔战斗与指令栏](art-4.3/battle2.jpg)
+
+| 对照位置 | 调整前 | 调整后 |
+| --- | --- | --- |
+| 星轨工坊门前 | [屋顶挡住队伍](art-4.3/workshop-before.jpg) | [从楼梯看清高街](art-4.3/workshop.jpg) |
+| 工坊近景对话 | [祁砚侧身点头，注意右下角](art-4.3/qi-before.jpg) | [相同八个角度](art-4.3/qi-after.jpg) |
+
+- `tools/art-review.cjs` 复拍七个探索区和四场战斗，核对罗盘方向与关闭指引的表现。电光水母、赤甲虫、逆流鳐均使用八根骨骼，待机时关节变化，关闭动态效果后停在固定姿势。四个战场共检查三名队员和八种敌人。
+- `tools/angles.cjs` 检查辛岚、祁砚、小葵和阿刻的八个对话方位。`tools/portraits.cjs` 采集三人的眨眼与动作特写，检查待机时眼、颌采样点的头部权重。三人头顶背面超出正面的最大投影差约 0.04 个设计像素。`tools/people.cjs`、`tools/steps.cjs`、`tools/party-walk.cjs`、`tools/party-stride.cjs`、`tools/depth.cjs` 均通过。
+- `tools/interface.cjs` 在离线包和本机网页上通过。`tools/targets.cjs` 通过四个战场的选敌、群攻、支援和返回检查。`tools/silicon.cjs` 通过地图、机关和旧档迁移检查。
+- 在全新浏览器环境里，`node tools/check.cjs release/硅海回声.html` 通过可见控件走完序章、支线、失败重试、撤离、存取档和两个结局。之后只移开高街楼梯边会被屋顶裁切的两盏灯，再次运行七区四战场、八个对话方位和网页界面检查。
+
 ## 4.2.1 动态目标箭头与战斗界面
 
 2026-12-15 使用 Windows Chrome 与 Playwright 检查[普通指令](compact-skills.jpg)、[单体选敌](arrow-single.jpg)、[全体选敌](arrow-all.jpg)和[群体支援](arrow-party.jpg)。
