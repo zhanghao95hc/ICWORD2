@@ -136,14 +136,7 @@ function move(dt){
   // Shorten the stride on the approach, while crossing the stairs, and on the last landing.
   // Walking takes one tread at a time. A sprint covers two at the same footfall cadence.
   const flat=1.38+.5*runMix;
-  cycleLength=flat;
-  for(const t of maps[s.map].tiles){
-    if(t.h===t.end||x<t.l||x>t.r)continue;
-    const ratio=clamp(1-Math.max(0,t.n-z,z-t.b)/.67,0,1);
-    const tread=(t.b-t.n)/Math.ceil(Math.abs(t.h-t.end)/.158);
-    const desired=Math.min(flat,tread*2*(1+runMix)/Math.max(.01,Math.abs(dz/len)));
-    cycleLength=Math.min(cycleLength,flat+(desired-flat)*ratio*ratio*(3-2*ratio));
-  }
+  cycleLength=HD.strideLength(s.map,x,z,dz/len,runMix);
   const step=Math.min((3.13+2.49*runMix)*(.28+.72*pace)*dt*cycleLength/flat,target?len/90:Infinity);
   const nx=x+dx*step/len,nz=z+dz*step/len;
   let u=x,v=z;
@@ -230,7 +223,7 @@ function render(ts){
   requestAnimationFrame(render);
 }
 async function boot(){
-  const all=[...HD.textures,'ray','overture','dawn','duellists','guardians','residents','kidFace','merchantFace','owlFace','luFace','qiFace','captainFace','kid','qi','merchant','captain','owl','jelly','bug','dragon','traveller'];
+  const all=[...HD.textures,'ray','overture','dawn','duellists','guardians','residents','kidFace','merchantFace','owlFace','luFace','qiFace','captainFace','kid','qi','merchant','captain','owl','jelly','bug','dragon','traveller','companions'];
   let loaded=0;
   await Promise.all(all.map(async name=>{
     let a=img[name]=new Image();a.src=asset(name);await a.decode();document.querySelector('progress').value=++loaded/all.length;

@@ -45,6 +45,19 @@ export const maps={
 };
 const inside=({l,n,r,b},x,z)=>x>=l-1e-7&&x<=r+1e-7&&z>=n-1e-7&&z<=b+1e-7;
 export const height=(tile,z)=>tile.h+(tile.end-tile.h)*(z-tile.n)/(tile.b-tile.n);
+// Match the local tread under each walker, blending into the landing on either side.
+export function strideLength(name,x,z,dirZ,runMix){
+  const flat=1.38+.5*runMix;
+  let length=flat;
+  for(const t of maps[name].tiles){
+    if(t.h===t.end||x<t.l||x>t.r)continue;
+    const ratio=Math.max(0,1-Math.max(0,t.n-z,z-t.b)/.67);
+    const tread=(t.b-t.n)/Math.ceil(Math.abs(t.h-t.end)/.158);
+    const desired=Math.min(flat,tread*2*(1+runMix)/Math.max(.01,Math.abs(dirZ)));
+    length=Math.min(length,flat+(desired-flat)*ratio*ratio*(3-2*ratio));
+  }
+  return length;
+}
 export function ground(name,x,z){
   const t=maps[name]?.tiles.find(t=>inside(t,x,z));
   return t?height(t,z):0

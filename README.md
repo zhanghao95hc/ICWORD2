@@ -26,7 +26,7 @@
 
 ## 队伍与进度
 
-3.6 版可沿用之前的存档，队员会随剧情进度加入。码头战后辛岚与陆汐同行。在星轨工坊与祁砚对话后，三人就能一起上阵。探索时按 1、2、3 更换领队，也能按 J 打开「同行队员」查看专长和选领队。队员沿走过的路跟随，上下楼梯时各自踩在不同高度的台阶上。
+3.6.2 版可沿用之前的存档，队员会随剧情进度加入。码头战后辛岚与陆汐同行。在星轨工坊与祁砚对话后，三人就能一起上阵。探索时按 1、2、3 更换领队，也能按 J 打开「同行队员」查看专长和选领队。队员沿走过的路跟随，上下楼梯时各自踩在不同高度的台阶上。
 
 战斗时按数字键或点击右上角头像，选择还没行动的队员。每个人有独立的耐久、增幅和技能。每轮每位在场队员行动一次，之后轮到敌方。看头像旁的「受袭」提示，可以提前保护被盯上的人。
 
@@ -34,7 +34,7 @@
 
 ## 探索提示
 
-陆汐有八个朝向。试试同时按 W 和 D 斜向上走，按住 Shift 加速，再按相反方向掉头。走上广场北面的楼梯时，步行会逐级落脚，奔跑会跨两级。点击地面或从地图选地点也使用同一套动作。
+陆汐、辛岚和祁砚领队或跟队时都能八向行走。纵向行走时，队员会在宽路上错开站位，折返时会侧身让路。试试同时按 W 和 D 斜向上走，按住 Shift 加速，再按相反方向掉头。走上广场北面的楼梯时，步行会逐级落脚，奔跑会跨两级。点击地面或从地图选地点也使用同一套动作。
 
 高精度光影下，树梢和屋檐能挡住日光，栈桥的瀑布边会有水雾。工坊里可以顺着发光的铜线找到芯片台。降低画质会关闭体积光，保留动态投影和角色骨骼动画。
 
@@ -87,7 +87,8 @@
 - 使用 WebGL 2 和深度纹理绘制场景，技能轨迹在三维场景中渲染，Canvas 2D 和 DOM 呈现地图引导、插画与界面，Web Audio 实时演奏四套配乐及音效。画面按 1600 × 900 等比缩放。
 - 需要 Node.js 开发环境。npm ci 安装依赖，npm run art 重新切分图集，npm run build 打包引擎、媒体和独立 HTML。Three.js 授权文本在 docs/three-license.txt 及引擎文件内。
 - 测试需要本机 Chrome。node tools/check.cjs release/硅海回声.html 验证完整路线，追加 --direct 验证基础装备。npm run test:town 检查路网与支线，npm run test:depth 和 npm run test:motion 检查景深、光影、移动与音频。
-- npm run test:party 检查更换领队、队员跟随、台阶高度、手动存档及恢复。node tools/drills.cjs 验证演练模式和存档隔离，追加 --web 可使用本机网页入口。
+- npm run test:party 检查更换领队、队员跟随、手动存档及恢复，并逐帧核对三人的走跑方向、抬脚、停步、掉头和上下楼梯。动作截图保存在 output/playwright/gait/。node tools/drills.cjs 验证演练模式和存档隔离，追加 --web 可使用本机网页入口。
+- npm run test:portraits 检查三人头顶轮廓和战斗五官，工坊、战斗与眨眼的对照截图保存在 output/playwright/crown/。
 - npm run test:combat 检查四场战斗的骨骼、动作、连击结算、防护、恢复和镜头取景。启动本机网页预览后，node tools/field-return.cjs 检查重试、撤离和探索区返回。node tools/combat-stills.cjs 保存带界面的战斗截帧，npm run preview:combat 用 FFmpeg 导出四场动作预览。
 - npm run test:hero 验证陆汐的步态、转向和落脚。npm run test:people 验证 NPC 朝向、近距离对话、立绘和进出门。安装 FFmpeg 后可用 node tools/hero-preview.cjs 和 node tools/people-preview.cjs 逐帧输出动作预览。
 - [关卡与电路，含谜底](docs/design.md) · [验证记录](docs/verification.md)

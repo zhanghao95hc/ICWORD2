@@ -22,7 +22,7 @@ const themes={
   arena:[0x173f4e,0x92dffd,0x709bbe,0xffdfaf,3.18,1.92]
 };
 export {textures};
-export {maps,screen,X,Z,ground,walkable,snap,clear,route} from './terrain.js';
+export {maps,screen,X,Z,ground,strideLength,walkable,snap,clear,route} from './terrain.js';
 import {maps} from './terrain.js';
 const vec=(...v)=>new T.Vector3(...v),clamp=T.MathUtils.clamp;
 function particles(a){
@@ -222,15 +222,65 @@ export function create(canvas,img,opts){
     a.duel??=resonance(a);
     a.duel.draw(c,t,cameraYaw,eye);
   }
-  // Trail spacing uses distance on the actual route, independent of frame rate.
+  function walker(id,s,t,dt,reset){
+    const member=a.team[id]??=install(a,id);
+    member.display(true,!s.slot);
+    member.update(s,cameraYaw,t,dt,opts.motion,reset)
+  }
+  const passing=[],lanes=[],previous=[];
+  // Check the swept segment as well as the endpoint at an inside corner.
+  const reachable=(i,x,z)=>!previous[i]||clear(a.key,previous[i].x,previous[i].z,x,z);
+  // Offset the line just enough to see each pair of feet when facing the camera.
+  // Reserve room to merge back onto the path before a narrow doorway or landing.
+  function stagger(i,x,z,heading,distance,straight){
+    const v=Math.cos(heading),side=i?1:-1;
+    // Start closing the gap as soon as the preceding walker rounds a corner.
+    let target=.86*side*T.MathUtils.smoothstep(Math.abs(v),.77,1)*T.MathUtils.clamp(straight,0,1);
+    const open=offset=>clear(a.key,x,z,x+offset,z)&&reachable(i,x+offset,z)
+      &&clear(a.key,x+offset,z,x+offset,z+v*Math.abs(offset)*1.55);
+    while(Math.abs(target)>.08&&!open(target))target*=.65;
+    if(Math.abs(target)<=.08)target=0;
+    const last=lanes[i]??target,limit=distance*.68;
+    let shift=last+T.MathUtils.clamp(target-last,-limit,limit);
+    if(shift&&!reachable(i,x+shift,z))shift=reachable(i,x+last,z)?last:0;
+    if(shift&&!clear(a.key,x,z,x+shift,z))shift=0;
+    lanes[i]=shift;
+    return x+shift
+  }
+  // Keep a consistent passing side on a U-turn and reduce the sidestep near walls.
+  function sidestep(i,x,z,heading,avoid){
+    const gap=(u,w,o)=>Math.hypot(u-o.x,w-o.z);
+    const nearest=avoid.reduce((a,b)=>gap(x,z,a)<gap(x,z,b)?a:b);
+    const distance=gap(x,z,nearest),radius=1.22;
+    if(distance>=radius){passing[i]=null;return {x,z}}
+    if(!passing[i]){
+      // Step across the relative direction of travel, including at right angles.
+      const other=nearest.heading;
+      const vx=Math.sin(heading)-(other==null?0:Math.sin(other));
+      const vz=Math.cos(heading)-(other==null?0:Math.cos(other));
+      const scale=.8/Math.max(.01,Math.hypot(vx,vz));
+      const dx=vz*scale,dz=-vx*scale;
+      const score=sign=>clear(a.key,x,z,x+dx*sign,z+dz*sign)?gap(x+dx*sign,z+dz*sign,nearest):-1;
+      const sign=score(-1)>score(1)?-1:1;
+      passing[i]={dx:dx*sign,dz:dz*sign}
+    }
+    const {dx,dz}=passing[i];
+    let width=.5+.5*Math.cos(PI*distance/radius);
+    for(let k=0;k<5;k++,width*=.6){
+      const u=x+width*dx,w=z+width*dz;
+      if(clear(a.key,x,z,u,w)&&reachable(i,u,w)&&gap(u,w,nearest)>distance)return {x:u,z:w}
+    }
+    return {x,z}
+  }
   // Seed a short line on map entry only where the full segment is walkable.
-  let trail=[];
+  let trail=[],partySize=0;
   function follow(s,list,t,dt,reset){
     const ids=s.followers||[];
-    if(!ids.length){trail=[];return}
+    if(!ids.length){trail=[];partySize=0;return}
     const x=X(s.x),z=Z(s.y),lead=trail[0],dist=lead?Math.hypot(x-lead.x,z-lead.z):Infinity;
     const spacing=1.34;
-    if(reset||dist>.8){
+    if(reset||dist>.8||dt>.4||partySize!==ids.length){
+      passing.length=lanes.length=previous.length=0;partySize=ids.length;reset=true;
       trail=[{x,z,d:0}];
       const face=s.heading||0;
       for(const bias of [0,.81,-.81,1.58,-1.58,2.34,-2.34,Math.PI]){
@@ -247,23 +297,21 @@ export function create(canvas,img,opts){
       }
     }
     if(s.partnerPoint)return;
-    const avoid=[{x,z},...list.filter(q=>q.actor).map(q=>({x:X(q.x),z:Z(q.y)}))];
+    const avoid=[{x,z,heading:s.heading},...list.filter(q=>q.actor).map(q=>({x:X(q.x),z:Z(q.y)}))];
+    let ahead=z;
     ids.forEach((actor,index)=>{
       let left=spacing*(index+1);
       for(let j=1;j<trail.length;j++){
         const p=trail[j],q=trail[j-1];
         if(p.d<left){left-=p.d;continue}
         const u=q.x+(p.x-q.x)*left/p.d,w=q.z+(p.z-q.z)*left/p.d;
-        if(avoid.some(o=>Math.hypot(u-o.x,w-o.z)<.71))return;
-        avoid.push({x:u,z:w});
         const heading=Math.atan2(q.x-p.x,q.z-p.z);
-        if(actor==='lu'){
-          a.hero.display(true,false);
-          a.hero.update({...s,...screen(u,w),heading,gait:s.gait+.33},cameraYaw,t,dt,opts.motion,reset);
-          return
-        }
-        a.residents.draw({...screen(u,w),id:'party-'+actor,actor,height:index?130:136,following:true,heading},
-          s,cameraYaw,t,dt,opts.motion);
+        const column=stagger(index,u,w,heading,dist,Math.abs(ahead-w)/spacing);
+        ahead=w;
+        const place=sidestep(index,column,w,heading,avoid);
+        place.heading=heading;
+        previous[index]=place;avoid.push(place);
+        walker(actor,{...s,...screen(place.x,place.z),slot:index+1,heading},t,dt,reset);
         return
       }
     })
@@ -275,12 +323,9 @@ export function create(canvas,img,opts){
       if(p.actor&&a.residents.draw(p,s,cameraYaw,t,dt,opts.motion))continue;
       if(p.actor)actor(p.id,spritePic(p.actor),x,y,z,p.height/90,p.actor!=='jelly'&&p.actor!=='ray'&&p.x<s.x-30,p.flying?.27+.075*Math.sin(t*2.4+p.x):0);
     }
-    if(!a.hero)a.hero=install(a);
-    const lead=s.leader||'lu';
-    a.hero.display(lead==='lu',true);
-    if(lead==='lu')a.hero.update(s,cameraYaw,t,dt,opts.motion,reset);
-    else a.residents.draw({x:s.x,y:s.y,id:'party-'+lead,actor:lead,height:lead==='qi'?130:136,
-      following:true,heading:s.heading??(s.dir===3?(s.flip?-1:1)*PI/2:s.dir===6?PI:0)},s,cameraYaw,t,dt,opts.motion);
+    a.team??={};
+    for(const member of Object.values(a.team))member.display(false);
+    walker(s.leader||'lu',s,t,dt,reset);
     follow(s,list,t,dt,reset);
   }
   function paint(name,s,list,t,dt,combat=null){
@@ -300,5 +345,6 @@ export function create(canvas,img,opts){
     impactLabel:id=>a?.duel?.label(id),snapshot:ctx=>{
     if(!a)return;
     post.present();ctx.drawImage(canvas,0,0,ctx.canvas.width,ctx.canvas.height);
-  },stats:()=>({combat:a?.duel?.stats(),field:a?.battlefield?.map,hero:a?.hero?.stats(),people:a?.residents.stats(),zoom:close,cache:[...recent.keys()],map:a?.key,meshes:a?.scene.children.length,geometries:renderer.info.memory.geometries,reflection:a?.scene.children.some(v=>v.isReflector),shadow:sun?.shadow.map?.width,focus,eye:eye.position.toArray()})}
+  },stats:()=>({combat:a?.duel?.stats(),field:a?.battlefield?.map,hero:a?.team?.lu?.stats(),people:{...a?.residents.stats(),...Object.fromEntries(
+    Object.entries(a?.team||{}).filter(([id])=>id!=='lu').map(([id,member])=>['party-'+id,member.stats()]))},zoom:close,cache:[...recent.keys()],map:a?.key,meshes:a?.scene.children.length,geometries:renderer.info.memory.geometries,reflection:a?.scene.children.some(v=>v.isReflector),shadow:sun?.shadow.map?.width,focus,eye:eye.position.toArray()})}
 }

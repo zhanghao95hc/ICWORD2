@@ -119,7 +119,7 @@ function title(){
     ${crest}<h1>硅海回声</h1><div class="english">ECHOES OF SILICON</div>
     <div class="chapter"><i></i>序 章　·　雾 中 归 航<i></i></div>
     <nav>${btn('new','<span>开始旅程</span>')}${btn('load','<span>继续旅程</span>','',!rec&&!saved('manual'))}${btn('settings','<span>游戏设置</span>')}${btn('drills','<span>战斗演练</span>')}</nav>
-    </section><aside class="tips">${keycap('↑')} ${keycap('↓')} 选择　 ${keycap('Enter')} 确认</aside><small class="version">HD-2D　/　3.6</small>`,
+    </section><aside class="tips">${keycap('↑')} ${keycap('↓')} 选择　 ${keycap('Enter')} 确认</aside><small class="version">HD-2D　/　3.6.2</small>`,
     {new:()=>rec?confirmBox('开始新的旅程','新旅程将覆盖自动存档，手动存档会保留。',startGame,title):startGame(),load:()=>loadMenu(title),settings:()=>settings(title),drills:drillsMenu},null,rec?1:0);
 }
 function confirmBox(label,text,yes,no){

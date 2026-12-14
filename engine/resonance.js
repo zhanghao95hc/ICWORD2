@@ -228,7 +228,7 @@ export function resonance(a){
   function draw(f,t,yaw,eye){
     begin();
     const tint=tones[f.pic],m=f.motion?1:0;
-    const byId=actors.update(f,t,yaw,tones),{lu}=byId;
+    const byId=actors.update(f,t,yaw,tones,eye),{lu}=byId;
     const source=byId[f.counter?f.source:f.actor]||lu;
     const color=f.counter?tones[f.tech]:ink[f.tech]??(f.kind==='digital'?amber:f.support&&f.kind!=='guard'?mint:aqua);
     const targets=f.targets;

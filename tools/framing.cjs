@@ -20,7 +20,9 @@ const sources=require('esbuild').buildSync({
     const summary=[];
     for(const pic of ['jelly','ray','bug','dragon']){
       const r=await p.evaluate(pic=>{
-        const a=new QA.Builder(new QA.Scene(),img,'arena'),actors=QA.company(a);
+        const a=new QA.Builder(new QA.Scene(),img,'arena');
+        a.battlefield=QA.fields[pic];
+        const actors=QA.company(a);
         const cam=new QA.PerspectiveCamera(30,16/9,.3,120),tmp=new QA.Vector3();
         const report={pic,top:900,bottom:0,left:1600,right:0,frames:0,below:0,above:0,steps:0};
         const members=membersAt(7);
@@ -47,7 +49,7 @@ const sources=require('esbuild').buildSync({
               const {distance:d,yaw,x,y,roll}=shot;
               cam.position.set(x+Math.sin(yaw)*Math.cos(pitch)*d,y+Math.sin(pitch)*d,Math.cos(yaw)*Math.cos(pitch)*d);
               cam.lookAt(x,y,0);cam.rotateZ(roll);cam.updateMatrixWorld(true);
-              const roots=actors.update(f,t,yaw,{});
+              const roots=actors.update(f,t,yaw,{},cam);
               for(const who of Object.values(roots).filter(Boolean)){
                 const m=who.body;
                 for(let k=0;k<m.geometry.attributes.position.count;k+=98){

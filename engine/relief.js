@@ -1,12 +1,18 @@
 import * as T from 'three';
 import {texture} from './materials.js';
 const smooth=T.MathUtils.smoothstep;
-export function readSheet(image){
+// Align the two surfaces along the viewing direction. The rear must move down
+// as the front moves up, or it projects above the silhouette in an elevated view.
+// Fade the correction at the soles to preserve contact with the ground.
+export function surfaceY(y,signedDepth,slope=.54){
+  return y+slope*signedDepth*smooth(y,0,.15)
+}
+export function readSheet(image,slope){
   const el=document.createElement('canvas');el.width=image.width;el.height=image.height;
   const p=el.getContext('2d',{willReadFrequently:true});p.drawImage(image,0,0);
   const data=p.getImageData(0,0,el.width,el.height).data;
   const map=texture(el,true);map.wrapS=map.wrapT=T.ClampToEdgeWrapping;
-  return {map,data}
+  return {map,data,slope}
 }
 // Close both sides of each pixel contour, including internal cutouts. Taper at the edge.
 export function relief(row,face,art,depth,joint,form=null,{size:S=112,height:H=96,base=104}={}){
@@ -29,14 +35,14 @@ export function relief(row,face,art,depth,joint,form=null,{size:S=112,height:H=9
     const x=(i-S/2)/H,y=(base-j)/H,e=.023;
     const k0=j*S+i;
     const radius=Math.min(bevel[k0],bevel[k0-S],bevel[k0-1],bevel[k0-S-1]);
-    const d=.005+depth(x,y)*Math.sqrt(Math.min(1,radius/7));
+    // A linear bevel limits the first pixel's depth jump at hair and brim edges.
+    const d=.001+(.004+depth(x,y))*Math.min(1,radius/6);
     const nx=(depth(x-e,y)-depth(x+e,y))/(2*e),ny=(depth(x,y-e)-depth(x,y+e))/(2*e);
     const len=Math.hypot(nx,ny,1);
     const [bone,weight]=joint(x,y);
     const off=pos.length/3;cells[idx]=off;
     for(const k of [1,-1]){
-      // A shallow forward pitch compensates for the elevated camera without lifting the boots.
-      if(form)form(pos,x,y,d,k,i,j);else pos.push(x,y+.49*d*smooth(y,0,.15),k*d-y*.086);
+      if(form)form(pos,x,y,d,k,i,j);else pos.push(x,surfaceY(y,k*d,art.slope),k*d-y*.086);
       norm.push(nx/len,(ny+.12)/len,k/len);
       uv.push((face*S+i)/art.map.image.width,1-(row*S+j)/art.map.image.height);
       bones.push(...bone);weights.push(...weight);

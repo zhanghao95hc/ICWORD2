@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {readSheet,relief} from './relief.js';
+import {expressions,expressionKey} from './expressions.js';
 import {ease as e} from './choreography.js';
 
 const v=(...p)=>new T.Vector3(...p),sin=Math.sin,cos=Math.cos;
@@ -25,24 +26,16 @@ function skin(a,art,id,geo,boneCount){
   const face={value:new T.Vector3()},glow={value:new T.Color()},flash={value:0},fade={value:0},tint={value:0};
   const mat=new T.MeshLambertMaterial({map:art.map});
   mat.onBeforeCompile=shader=>{
-    Object.assign(shader.uniforms,{glow,flash,fade,tint,expression:face});
-    shader.fragmentShader='uniform float flash,fade,tint; uniform vec3 glow,expression;\n'+shader.fragmentShader
+    Object.assign(shader.uniforms,{glow,flash,fade,tint,expression:face,expressionKeys:{value:art.faces||art.map}});
+    shader.fragmentShader='uniform sampler2D expressionKeys; uniform float flash,fade,tint; uniform vec3 glow,expression;\n'+shader.fragmentShader
       .replace('#include <map_fragment>',`#include <map_fragment>
         if(expression.x>.5){
-          vec2 px=vec2(vMapUv.x,1.-vMapUv.y)*vec2(textureSize(map,0));
-          bool lu=expression.x<1.5;
-          if(lu&&abs(px.x-82.)<3.1&&abs(px.y-61.5)<2.68){
-            float lip=step(abs(px.y-61.56),.51)*step(abs(px.x-82.),2.1);
-            diffuseColor.rgb=mix(vec3(.98,.635,.438),vec3(.27,.074,.054),lip);
-          }
-          if(expression.y>0.){
-            vec2 q=lu?px-vec2(85.5,52.):px-vec2(91.5,235.);
-            vec2 farEye=lu?px-vec2(75.4,54.5):px-vec2(79.5,236.);
-            if(abs(farEye.x)<1.59)q=farEye;
-            if(abs(q.x)<3.05&&abs(q.y)<2.96){
-              float lid=step(abs(q.y-.63+.19*abs(q.x)),.68);
-              diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.97,.619,.438),vec3(.048,.025,.043),lid),expression.y);
-            }
+          vec2 q=vec2(vMapUv.x,1.-vMapUv.y)*vec2(textureSize(map,0))-expression.xy;
+          if(q.x>0.&&q.x<32.&&q.y>0.&&q.y<24.){
+            if(expression.y>176.)q.y+=24.;
+            vec2 uv=q/vec2(textureSize(expressionKeys,0));
+            vec4 face=mix(texture(expressionKeys,uv),texture(expressionKeys,uv+vec2(.5,0.)),expression.z);
+            diffuseColor.rgb=face.rgb+(1.-face.a)*diffuseColor.rgb;
           }
         }`)
       .replace('#include <opaque_fragment>',`
@@ -103,11 +96,19 @@ function anchor(a,g,point){
   g.userData.anchor=closestVertex(g,point);
   a.track.push(g);return g
 }
+// Face centres in the original 176 px pose cells. Crouching and latching place
+// the jaw at arm height, where the generic sleeve weights would pull it forward.
+const features=[
+  [[85,54],[86,64],[82,55],[88,51],[89,62],[114,53],[87,51],[80,60],[67,86]],
+  [[90,61],[89,67],[89,62],[90,57],[88,69],[111,66],[91,50],[91,48],[74,78]],
+  [[91,54],[86,65],[84,62],[92,55],[89,61],[112,55]]
+];
 function ally(a,art,row){
   const forms=sockets[row].map((point,i)=>{
     const shift=i===5?.17:i===2?-.054:0;
     const depth=(x,y)=>.016+Math.max(mound(x-shift,y-.795,.208,.23,.145),
       mound(x-shift*.45,y-.463,.175,.258,.117),mound(Math.abs(x)-.19,y-.166,.085,.22,.066),mound(x-point[0],y-point[1],.118,.09,.068))*e(y,0,.1);
+    const [cx,cy]=features[row][i];
     const weights=(x,y)=>{
       // Keep each boot attached to a separately planted foot. The lower calf shares
       // the displacement, tapering to the original silhouette at the knee.
@@ -115,12 +116,13 @@ function ally(a,art,row){
         const heel=(1-e(y,.096,.233))*e(Math.abs(x),.073,.121);
         return [[0,x<0?7:8,0,0],[1-heel,heel,0,0]]
       }
-      const lift=e(y,.06,.43),head=e(y,.58,.71);
+      const face=1-e(Math.hypot((88+x*136-cx)/17,(158-y*136-cy)/(i===4?9:14)),.94,1.44);
+      const lift=e(y,.06,.43),head=Math.max(face,e(y,.58,.71));
       const scarf=!row?e(x,.12,.285)*e(y,.438,.571)*(1-e(y,.647,.782)):0;
       const arm=e(-x,.036,.165)*e(y,.31,.49)*(1-e(y,i===3?.714:.575,i===3?.82:.72));
       const cloth=e(Math.abs(x),.103,.258)*e(y,.06,.185)*(1-e(y,.322,.45));
-      const amount=Math.max(arm,scarf,cloth);
-      const part=amount===arm?3:amount===scarf?4:x<0?5:6;
+      const dominant=Math.max(arm,scarf,cloth),amount=dominant*(1-face);
+      const part=dominant===arm?3:dominant===scarf?4:x<0?5:6;
       return [[0,1,2,part],[(1-lift)*(1-amount),lift*(1-head)*(1-amount),lift*head*(1-amount),amount]]
     };
     return anchor(a,relief(row,i,art,depth,weights,null,{size:176,height:136,base:158}),point)
@@ -128,7 +130,7 @@ function ally(a,art,row){
   const id=['lu','qi','captain'][row],p=skin(a,art,id,forms[0],9);
   const soles=[-1,1].map(i=>a.contact(0,.044,0,.74,.43,.91));
   p.show=on=>{p.body.visible=p.shadow.visible=on;for(const s of soles)s.visible=on};
-  p.draw=(f,t,yaw,unit,index)=>{
+  p.draw=(f,t,eye,unit,index)=>{
     const breath=sin(3.14*t+row*1.89),wind=sin(4.8*t+row*2);
     const down=unit.hp<=0,hit=f.counter&&f.targets.includes(id);
     const second=f.sync&&id===(f.partner||'qi'),active=f.actor===id||second;
@@ -160,7 +162,7 @@ function ally(a,art,row){
       }else pose=settle?1:early?1:3;
     }
     const lid=(t+row*1.37)%(row?3.71:4.07);
-    p.face.value.set(pose===0&&row<2?row+1:0,e(lid,1.38,1.414)*(1-e(lid,1.472,1.498)),0);
+    expressionKey(p.face.value,pose===0?row:-1,e(lid,1.38,1.414)*(1-e(lid,1.472,1.498)));
     const accent=(f.spread||f.duet)&&cast?sin(Math.PI*d)*.12:0;
     const lean=accent+.011*breath-.052*a+.058*b-.087*recoil+.052*thrust-.031*tail+.028*brace;
     const lift=.009*breath-.026*a-.012*b+.011*recoil-.021*brace+.01*thrust;
@@ -183,8 +185,11 @@ function ally(a,art,row){
     const liftL=step*.066*sin(Math.PI*e(d,0,.71)),liftR=step*.061*sin(Math.PI*e(d,.29,1));
     p.bend(7,-.219,.13,(back?-.096:.126)*liftL*16,0,0,lead,liftL+heel);
     p.bend(8,.219,.13,(back?.112:-.11)*liftR*16,0,0,trail,liftR);
+    // Each painted three-quarter pose faces its own sightline. A shared yaw
+    // reveals the side of the cheek on the outer slot as the camera pans.
+    const yaw=Math.atan2(eye.position.x-x,eye.position.z-z);
     p.place(forms[pose],down&&!reacting?'down':['idle','windup','attack','cast','guard','hurt','read','set','latch'][pose],x,.015,z,h,
-      yaw+(row?-.118:-.071)+.059*a-.072*b,down?-.23:0,[0x6affef,0xffb540,0x76ff8d][row],down?-.46:b+a*.51,hit&&!protect&&f.motion?.219*f.peak:0);
+      yaw+.04*a-.045*b,down?-.23:0,[0x6affef,0xffb540,0x76ff8d][row],down?-.46:b+a*.51,hit&&!protect&&f.motion?.219*f.peak:0);
     p.body.userData.form=pose;
     for(const [i,s] of soles.entries()){
       s.position.set(x+(i?1:-1)*.435+h*(i?trail:lead),.069,z+.023);
@@ -334,16 +339,19 @@ function escort(a,sheet,kind){
   return p
 }
 export function company(a){
-  const crew=readSheet(a.images.duellists),foes=readSheet(a.images.guardians);
-  a.track.push(crew.map,foes.map);
+  // Battle cameras look across the stage at a much shallower angle than exploration.
+  const slope=Math.tan(a.battlefield.angle*Math.PI/180);
+  const crew=readSheet(a.images.duellists,slope),foes=readSheet(a.images.guardians,slope);
+  crew.faces=expressions();
+  a.track.push(crew.map,foes.map,crew.faces);
   const crewCache={},cache={};
-  function update(f,t,yaw,tones){
+  function update(f,t,yaw,tones,eye){
     const byId={};
     for(const p of Object.values(crewCache))p.show(false);
     f.units.forEach((unit,i)=>{
       const row=['lu','qi','captain'].indexOf(unit.id);
       const p=crewCache[unit.id]??=ally(a,crew,row);
-      byId[unit.id]=p;p.show(true);p.draw(f,t,yaw,unit,i);
+      byId[unit.id]=p;p.show(true);p.draw(f,t,eye,unit,i);
     });
     for(const p of Object.values(cache))p.body.visible=p.shadow.visible=false;
     for(const foe of f.foes){

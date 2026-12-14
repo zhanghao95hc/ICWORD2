@@ -1,9 +1,9 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {readSheet,relief} from './relief.js';
-import {ground,X,Z,maps} from './terrain.js';
+import {readSheet,relief,surfaceY} from './relief.js';
+import {ground,X,Z,maps,strideLength} from './terrain.js';
 
-const TAU=2*Math.PI,Q=TAU/8,H=1.58;
+const TAU=2*Math.PI,Q=TAU/8;
 const {clamp,smoothstep:smooth,damp,lerp}=T.MathUtils;
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const mod=a=>((a%8)+8)%8;
@@ -13,17 +13,52 @@ const sockets=[[[46,46],[65,46]],[[48,48],[65,49]],[[55,45],[55,45]],[[65,48],[4
 const single=id=>[[id,0,0,0],[1,0,0,0]];
 const blend=(a,b,f)=>[[a,b,0,0],[1-f,f,0,0]];
 const B={pelvis:0,chest:1,head:2,bangs:3,scarf:4,fringe:5,coat:6,arm:8,hand:10,knee:12,boot:14};
-function buildFigure(sheet,d){
+// All walkers share one skeleton. Registration follows the costume, never the party slot.
+const uniforms={
+  lu:{height:1.58,row:0,halfWidth:.053,offset:0},
+  captain:{height:136/90,row:0,halfWidth:.078,offset:.33,
+    shoulders:[[46,65],[65,45],[61,61],[47,65],[66,46]],
+    eyes:[[52,62,35],[50,58,33],[54,54,34]]},
+  qi:{height:130/90,row:6,halfWidth:.088,offset:.76,
+    shoulders:[[45,67],[69,47],[61,61],[49,72],[66,46]],
+    eyes:[[50,61,35],[49,57,34],[51,51,35]]}
+};
+function shoulder(suit,d,i){
+  if(suit===uniforms.lu)return sockets[d][i];
+  const view=Math.min(d,8-d),mirror=d>0&&d<4;
+  const sx=suit.shoulders[view][view===0||view===4?i:mirror?i:1-i];
+  return [mirror?112-sx:sx,48]
+}
+function eyePosition(suit,d){
+  if(suit===uniforms.lu)return eyelids[d];
+  const eye=suit.eyes[Math.min(d,8-d)];
+  if(!eye)return null;
+  const [l,r,y]=eye;
+  return d>0&&d<4?[111-l,111-r,y]:eye
+}
+function buildFigure(sheet,d,suit){
+  const {row,halfWidth}=suit,companion=suit!==uniforms.lu,captain=suit===uniforms.captain;
   const angle=d*Q,side=Math.abs(Math.sin(angle)),profile=d===2||d===6;
   const pieces=[];
   const radius=(x,y)=>{
     const oval=(cx,cy,w,h,r)=>r*Math.sqrt(Math.max(0,1-((x-cx)/w)**2-((y-cy)/h)**2));
+    if(companion)return .02+Math.max(oval(0,.79,captain?.253:.224,.23,.147),oval(0,.51,.205-.05*side,.245,.13),oval(0,.345,captain?.24:.17,.22,.095));
     return .017+Math.max(oval(0,.82,.192,.19,.141),oval(0,.506,.174-.03*side,.245,.117),
       oval(0,.321,.218-.04*side,.24,.107),oval(-.142,.385,.078,.079,.104));
   };
   // A separate collar, articulated scarf and two tails let the fabric lag behind a pivot.
   const weight=(x,y)=>{
     const ax=Math.abs(x),trailing=d<5?-x:x;
+    if(companion){
+      if(y>.64)return blend(2,3,.55*smooth(ax,.12,.235)*(1-smooth(y,.66,.85)));
+      if(captain&&y>.36&&ax>.134&&y<.62){
+        const lock=.45*smooth(ax,.134,.245)*smooth(y,.36,.48)*(1-smooth(y,.53,.62));
+        return [[1,2,4,0],[(1-lock)*(1-smooth(y,.54,.64)),(1-lock)*smooth(y,.54,.64),lock,0]]
+      }
+      if(y>.54)return blend(1,2,smooth(y,.54,.64));
+      if(y>.38)return blend(0,1,smooth(y,.38,.54));
+      return blend(0,6+(x>0?1:0),captain?.74*(1-smooth(y,.12,.38)):0)
+    }
     if(y>.43&&y<.685&&trailing>.116){
       const breeze=smooth(trailing,.122,.243)*(1-smooth(y,.607,.68));
       const tail=smooth(trailing,.205,.302);
@@ -34,31 +69,39 @@ function buildFigure(sheet,d){
     if(y>.39)return blend(0,1,smooth(y,.4,.54));
     return blend(0,6+(x>0?1:0),(1-smooth(y,.185,.395))*(.25+.75*smooth(ax,.041,.127)))
   };
-  pieces.push(relief(0,d,sheet,radius,weight));
-  if(d===0||d===1||d===7){
-    pieces.push(relief(4,d,sheet,()=>.008,(x,y)=>blend(0,6+(x>0?1:0),1-smooth(y,.18,.42)),
+  pieces.push(relief(row,d,sheet,radius,weight,companion?(pos,x,y,h,k)=>{
+    // Give the coat clearance over the thighs in profile and rear views.
+    const hem=(captain?.132:.085)*(1-smooth(y,.25,.47));
+    pos.push(x,surfaceY(y,k*h)+hem*.32,k*h-y*.086+hem)
+  }:null));
+  if(suit!==uniforms.qi&&(d===0||d===1||d===7||captain&&profile)){
+    pieces.push(relief(row+4,d,sheet,()=>.008,(x,y)=>blend(0,6+(x>0?1:0),1-smooth(y,.18,.42)),
       (pos,x,y,h,sgn)=>pos.push(x,y-.092,-.198+h*sgn+.06*Math.abs(x))))
   }
   for(let i=0;i<2;i++){
     const k=i?1:-1;
     const front=(d<4?i===0:i===1);
-    const layer=front||profile?1:2;
+    const layer=companion?row+1+i:front||profile?1:2;
     const far=profile&&!front;
-    const armZ=far?-.142:front&&side>.6?.159:side>.6?.004:.085;
-    const shoulder=sockets[d][i][0];
+    const armZ=companion
+      ?(d===0?.135:d===4?-.085:front?.166:-.126)
+      :far?-.142:front&&side>.6?.159:side>.6?.004:.085;
+    const pivot=shoulder(suit,d,i)[0];
     pieces.push(relief(layer,d,sheet,
       (x,y)=>.022+.012*smooth(y,.37,.56),
       (x,y)=>blend(B.arm+i,B.hand+i,1-smooth(y,.433,.555)),
       (pos,x,y,h,sign)=>{
-        if(far)x=(2*shoulder-112)/96-x;
+        if(far&&!companion)x=(2*pivot-112)/96-x;
         pos.push(x,y+.016+armZ*.28,armZ+h*sign-y*.086)
       }
     ));
     // Duplicated contours keep both boots individually movable even in a true profile.
-    pieces.push(relief(3,d,sheet,(x,y)=>.034+.018*smooth(y,.08,.237),
-      (x,y)=>y>.203?blend(B.knee+i,0,smooth(y,.203,.395)):
-        blend(B.boot+i,B.knee+i,smooth(y,.112,.211)),
-      (pos,x,y,h,sign)=>pos.push(x+k*Math.cos(angle)*.053,y,-k*Math.sin(angle)*.065-.014+h*sign)
+    // Spread the flexion along the calf rather than shearing the top of the boot.
+    const flex=(v,lo,hi)=>companion?lerp(clamp((v-lo)/(hi-lo),0,1),smooth(v,lo,hi),.24):smooth(v,lo,hi);
+    pieces.push(relief(row+(companion&&i===1?5:3),d,sheet,(x,y)=>.034+.018*smooth(y,.08,.237),
+      (x,y)=>y>.203?blend(B.knee+i,0,flex(y,.203,.395)):
+        blend(B.boot+i,B.knee+i,flex(y,companion?.071:.112,companion?.203:.211)),
+      (pos,x,y,h,sign)=>pos.push(x+k*Math.cos(angle)*halfWidth,y,-k*Math.sin(angle)*.065-.014+h*sign)
     ))
   }
   const result=mergeGeometries(pieces);
@@ -73,7 +116,7 @@ function costume(sheet,blink,clock){
     shader.fragmentShader='uniform vec4 eyeInfo;uniform float walkLight;\n'+shader.fragmentShader
     .replace('#include <map_fragment>',`#include <map_fragment>
       vec2 cell=floor(vec2(vMapUv.x,1.-vMapUv.y)*vec2(textureSize(map,0)));
-      if(eyeInfo.w>.01&&cell.y<42.){
+      if(eyeInfo.w>.01){
         float dx=min(abs(cell.x-eyeInfo.x),abs(cell.x-eyeInfo.y));
         float dy=cell.y-eyeInfo.z;
         if(dx<2.49&&abs(dy)<2.73){
@@ -119,25 +162,28 @@ function soleHeight(name,x,z,base){
   return lerp(tile.h,tile.end,(i+.5)/count)+.02
 }
 export function performers(img){
-  const sheet=readSheet(img.traveller),suits=new Map();
-  function fit(d){
-    if(!suits.has(d))suits.set(d,buildFigure(sheet,d));
-    return suits.get(d)
+  const traveller=readSheet(img.traveller),companions=readSheet(img.companions);
+  const fits=new Map();
+  function fit(suit,d){
+    if(!fits.has(suit))fits.set(suit,[]);
+    const poses=fits.get(suit);
+    return poses[d]??=buildFigure(suit===uniforms.lu?traveller:companions,d,suit)
   }
-  const order=[2,0,4,6,1,3,5,7];
+  const order=Object.values(uniforms).flatMap(suit=>[2,0,4,6,1,3,5,7].map(d=>[suit,d]));
   const prepare=()=>{
-    fit(order.shift());
+    fit(...order.shift());
     if(order.length){
       if(window.requestIdleCallback)requestIdleCallback(prepare,{timeout:190});
       else setTimeout(prepare,50)
     }
   };
   setTimeout(prepare,30);
-  return function install(a){
+  return function install(a,id){
+    const suit=uniforms[id],H=suit.height,sheet=id==='lu'?traveller:companions;
     const blink={value:new T.Vector4()},clock={value:0};
-    const body=new T.SkinnedMesh(fit(2),costume(sheet,blink,clock));
+    const body=new T.SkinnedMesh(fit(suit,2),costume(sheet,blink,clock));
     const guide=new T.SkinnedMesh(body.geometry,outline(sheet));
-    body.name='lu-volume';body.renderOrder=2;guide.renderOrder=1;
+    body.name=id+'-volume';body.renderOrder=2;guide.renderOrder=1;
     body.castShadow=body.receiveShadow=true;
     const bones=Array.from({length:16},()=>new T.Bone());
     for(const b of bones)body.add(b);
@@ -146,7 +192,7 @@ export function performers(img){
     a.scene.add(body,guide);
     const shadows=[0,1].map(()=>a.contact(0,0,0,.53,.37,.95));
     const ambient=a.contact(0,0,0,1.76,.9,.93);
-    let yaw=0,facing=0,weight=0,sprint=0,turn=0,sway=0,phase=0,lastX=Infinity,lastZ=0;
+    let yaw=0,facing=0,weight=0,sprint=0,turn=0,sway=0,phase=0,lastX=Infinity,lastZ=0,slot=-1,cycle=1.38;
     const feet=[{},{}],tmp=new T.Vector3();
     const pose=(id,x,y,z,rx,ry,rz,u=0,v=0,w=0)=>{
       // Bind-space pivot moves with the view, so a frame switch cannot change the root transform.
@@ -155,10 +201,30 @@ export function performers(img){
     };
     function update(s,camera,t,dt,motion,reset){
       const x=X(s.x),z=Z(s.y),floor=ground(a.key,x,z);
-      const desired=Number.isFinite(s.heading)?s.heading:s.dir===3?(s.flip?-2:2)*Q:s.dir===6?Math.PI:0;
-      if(reset||dt>.4||Math.hypot(x-lastX,z-lastZ)>1.2){
-        yaw=desired;facing=Math.round(wrap(yaw-camera)/Q);phase=0;
-        turn=sway=weight=sprint=0
+      let desired=Number.isFinite(s.heading)?s.heading:s.dir===3?(s.flip?-2:2)*Q:s.dir===6?Math.PI:0;
+      const distance=Math.hypot(x-lastX,z-lastZ),index=s.slot||0;
+      const snap=reset||dt>.4||distance>1.2||slot!==index;
+      if(snap){
+        yaw=desired;facing=Math.round(wrap(yaw-camera)/Q);
+        phase=((s.gait||0)+suit.offset)%1;
+        cycle=strideLength(a.key,x,z,Math.cos(desired),s.runMix||0);
+        turn=sway=weight=sprint=0;slot=index
+      }
+      // A follower can still be on the quay while the leader is already climbing.
+      // Integrate its own arc length so a planted foot stays on the same paving stone.
+      const moving=index?!snap&&distance>.00001:s.walk;
+      if(index){
+        if(moving){
+          // Turn toward the actual step when easing into or out of the column.
+          const tangent=Math.atan2(x-lastX,z-lastZ);
+          desired+=clamp(wrap(tangent-desired),-.56,.56);
+          cycle=strideLength(a.key,lastX,lastZ,(z-lastZ)/distance,s.runMix||0);
+          phase=(phase+distance/cycle)%1
+        }
+      }else{
+        cycle=s.cycleLength??(1.38+.5*(s.runMix||0));
+        const gait=s.gait??s.distance/1.38;
+        if(Number.isFinite(gait))phase=gait%1
       }
       lastX=x;lastZ=z;
       const delta=wrap(desired-yaw),step=clamp(delta,-dt*16.9,dt*16.9);
@@ -167,18 +233,16 @@ export function performers(img){
       if(Math.abs(spin)>.454)facing+=Math.sign(spin);
       const d=mod(facing);facing=d;
       const residue=wrap(yaw-camera-d*Q);
-      body.geometry=guide.geometry=fit(d);
+      body.geometry=guide.geometry=fit(suit,d);
       turn=damp(turn,clamp(step/Math.max(.0001,dt*13),-1,1),14,dt);
-      weight=damp(weight,s.walk?1:0,s.walk?22:19,dt);
-      sprint=damp(sprint,s.walk?(s.runMix||0):0,16,dt);
+      weight=damp(weight,moving?1:0,moving?22:19,dt);
+      sprint=damp(sprint,moving?(s.runMix||0):0,16,dt);
       if(weight<.002)weight=0;
-      const gait=s.gait??s.distance/1.38;
-      if(Number.isFinite(gait))phase=gait%1;
       const phi=phase*TAU,beat=Math.sin(phi),stride=Math.cos(phi);
-      const time=motion?t:0,air=Math.sin(time*2.73+.49*Math.sin(time*1.3));
+      const time=motion?t+suit.offset*3:0,air=Math.sin(time*2.73+.49*Math.sin(time*1.3));
       clock.value=time;
-      const eye=eyelids[d],shut=motion&&eye?1-smooth(Math.abs((time+1.4)%4.3-2.95),.043,.084):0;
-      if(eye)blink.value.set(112*d+eye[0],112*d+eye[1],eye[2],shut);else blink.value.w=0;
+      const eye=eyePosition(suit,d),shut=motion&&eye?1-smooth(Math.abs((time+1.4)%4.3-2.95),.043,.084):0;
+      if(eye)blink.value.set(112*d+eye[0],112*d+eye[1],eye[2]+112*suit.row,shut);else blink.value.w=0;
       const pitch=clamp(residue,-.43,.43)*.32;
       const angle=camera+pitch;
       body.position.set(x,floor+.006,z);body.rotation.y=angle;body.scale.setScalar(H);
@@ -192,7 +256,7 @@ export function performers(img){
       pose(1,0,.4,0,lean*dz,-.13*stride*weight,-lean*dx+tilt,sideShift*dz,bounce+breath,-sideShift*dx);
       const look=clamp(wrap(desired-yaw)+residue*.4,-.29,.29);
       const headX=dx*lean*.32+sideShift*dz,headY=bounce+breath,headZ=dz*lean*.32-sideShift*dx;
-      const nod=(motion?.021*Math.sin(3.03*time):0)+weight*.032*Math.sin(2*phi-.64)+(s.speaker==='lu'?.056*Math.sin(time*7.5):0);
+      const nod=(motion?.021*Math.sin(3.03*time):0)+weight*.032*Math.sin(2*phi-.64)+(s.speaker===id?.056*Math.sin(time*7.5):0);
       pose(2,0,.63,0,nod,look,-.32*tilt,headX,headY,headZ);
       pose(3,0,.65,0,nod,look*.72,-.59*tilt+.017*air,headX,headY+.01*beat*weight,headZ);
       const tail=d<5?1:-1;
@@ -208,9 +272,9 @@ export function performers(img){
         const flare=d>=3&&d<=5?.165*weight:d===2||d===6?.072*weight:0;
         pose(6+i,0,.39,0,(.119*weight+.081*lag)*dz,.1*turn,
           -sign*(.036+.023*air+.05*weight)-dx*(.21*weight+.095*lag),sideShift*dz,bounce+flare*.55,-sideShift*dx+flare);
-        const [ax,ay]=sockets[d][i],sx=(ax-56)/96,sy=(104-ay)/96;
+        const [ax,ay]=shoulder(suit,d,i),sx=(ax-56)/96,sy=(104-ay)/96;
         const sz=(d<4?i===0:i===1)?.119:0;
-        const reachArm=(.53+.24*sprint)*swing+.027*sprint;
+        const reachArm=((id==='captain'?.42:.53)+.24*sprint)*swing+.027*sprint;
         const hand=reachArm+.073*weight+.075*sprint;
         const ax0=headX*.51,ay0=bounce+breath+.011*lag,az0=headZ*.52;
         const layer=dz*(d%2?.33:.52);
@@ -218,14 +282,14 @@ export function performers(img){
         pose(B.hand+i,sx,sy,sz,-hand*layer,0,hand*dx+.054*sign*dz,ax0,ay0+.02*sprint,az0);
       }
 
-      const length=s.cycleLength??(1.38+.5*(s.runMix||0)),stance=.5-.12*(s.runMix||0);
+      const length=cycle,stance=.5-.12*(s.runMix||0);
       for(let i=0;i<2;i++){
         const k=i?1:-1,p=(phase+i*.5)%1,v=clamp((p-stance)/(1-stance),0,1);
         // The stance limb moves one metre back per metre travelled. The recovery limb
         // lifts, passes the planted boot, and rolls over the heel at contact.
         const travel=weight*length*(p<stance?stance*.5-p:-stance*.5*Math.cos(Math.PI*v));
         const up=(.112+.079*sprint)*weight*Math.sin(Math.PI*v);
-        const footX=k*Math.cos(d*Q)*.053,footZ=-k*Math.sin(d*Q)*.065;
+        const footX=k*Math.cos(d*Q)*suit.halfWidth,footZ=-k*Math.sin(d*Q)*.065;
         const worldX=x+Math.sin(yaw)*travel+H*(footX*Math.cos(angle)+footZ*Math.sin(angle));
         const worldZ=z+Math.cos(yaw)*travel+H*(-footX*Math.sin(angle)+footZ*Math.cos(angle));
         const groundY=soleHeight(a.key,worldX,worldZ,floor);
@@ -237,7 +301,7 @@ export function performers(img){
         // Solve in the stride plane. Limit flexion on the trailing leg at the apex.
         const height=.391+bounce-y,span=Math.max(.12,Math.hypot(height,tr));
         const flex=Math.sqrt(Math.max(0,.21**2-(span*.5)**2));
-        const bend=Math.min(.128,flex)*(.09+.91*weight);
+        const bend=Math.min(id==='lu'?.128:.105,flex)*(.09+.91*weight);
         const knee=tr*.5+height*bend/span;
         pose(B.knee+i,0,.203,0,0,0,0,knee*dx,(y+bounce)*.5+tr*bend/span,knee*dz);
         const shadow=shadows[i];
@@ -255,6 +319,6 @@ export function performers(img){
       for(const sole of shadows)sole.visible=on
     }
     return {update,display,stats:()=>({visible:body.visible,position:body.position.toArray(),facing:mod(facing),yaw,phase,weight,sprint,turn,feet,blink:blink.value.w,
-      bones:bones.length,faces:body.geometry.index.count/3,depth:body.geometry.boundingBox.max.z-body.geometry.boundingBox.min.z})}
+      cycle,stride:bones.slice(14).map(b=>b.position.toArray()),bones:bones.length,faces:body.geometry.index.count/3,depth:body.geometry.boundingBox.max.z-body.geometry.boundingBox.min.z})}
   }
 }

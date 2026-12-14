@@ -35,10 +35,6 @@ function hull(row,face,art){
       return [[0,x<0?3:4,5,2],[1-wing-tail-head,wing,tail,head]]
     }
     const ax=Math.abs(x),torso=smooth(y,.22,.54),head=smooth(y,.572,.677);
-    if(row<2&&y<.215){
-      const heel=(1-smooth(y,.065,.215))*smooth(ax,.009,.069);
-      return [[0,x<0?7:8,0,0],[1-heel,heel,0,0]]
-    }
     const arm=torso*(1-head)*smooth(ax,side?.035:.112,side?.107:.205)*(1-smooth(y,.557,.636));
     const lock=(row===0||row===2)?smooth(ax,.126,.253)*smooth(y,.428,.676)*(1-smooth(y,.76,.87)):0;
     const hem=(1-torso)*smooth(ax,.113,.22)*smooth(y,.036,.178)*(coat||row===2?1:.28);
@@ -85,14 +81,12 @@ function wardrobe(a,art,row){
   root.add(chest,tail);chest.add(head,left,right);head.add(hair);
   chest.position.y=.36;head.position.y=.255;
   left.position.set(-.13,.212,0);right.position.set(.13,.212,0);tail.position.y=.42;hair.position.y=.12;
-  const feet=row<2?[new T.Bone(),new T.Bone()]:[];
-  if(feet.length)root.add(...feet);
-  const skel=new T.Skeleton([root,chest,head,left,right,tail,hair,...feet]);body.add(root);body.bind(skel);a.track.push(skel);
+  const skel=new T.Skeleton([root,chest,head,left,right,tail,hair]);body.add(root);body.bind(skel);a.track.push(skel);
   a.scene.add(body);
   const shadow=a.contact(0,0,0,1,1,.83);
   const soles=row===4?[]:[-1,1].map(()=>a.contact(0,0,0,1,1,.98));
   let yaw=rests[row]*quarter,facing=rests[row],seen=false,far=0,timer=0,cooldown=0,prev=false,stepTime=0,pose=0;
-  let attention=0,turned=0,pace=0;
+  let attention=0,turned=0;
   function turn(angle,dt){
     const d=wrap(angle-yaw);
     yaw+=clamp(d,-dt*7.45,dt*7.45);
@@ -123,12 +117,11 @@ function wardrobe(a,art,row){
     timer=Math.max(0,timer-dt);
     let desired=watch?[0,-2,0,0,-1][row]*quarter:rests[row]*quarter;
     if(seen)desired=attentive&&dist>.12?wrap(Math.atan2(dx,dz)-cameraYaw):yaw;
-    if(p.following)desired=wrap(p.heading-cameraYaw);
     if(!motion){yaw=desired;facing=Math.round(desired/quarter);turned=0}
     else turn(desired,dt);
     const offset=wrap(yaw-facing*quarter),dir=Math.abs(facing);
-    const greeting=!p.following&&motion&&watch?smooth(idle,6.64,7.16)*(1-smooth(idle,8.1,8.56)):0;
-    const pulse=!p.following&&motion?Math.max(Math.sin(Math.PI*timer),greeting):0;
+    const greeting=motion&&watch?smooth(idle,6.64,7.16)*(1-smooth(idle,8.1,8.56)):0;
+    const pulse=motion?Math.max(Math.sin(Math.PI*timer),greeting):0;
     const beat=motion?Math.sin(clock*2.52):0;
     const wind=motion?Math.sin(clock*2.17+Math.sin(clock*.87)):.0;
     attention+=(Number(speaking)-attention)*(1-Math.exp(-10*dt));
@@ -167,32 +160,16 @@ function wardrobe(a,art,row){
       left.rotation.set(.061*beat-lift*pulse,0,-.052*wind-.131*pulse+wave);
       right.rotation.set(-.051*beat+lift*pulse,0,.046*wind+.11*pulse)
     }
-    if(p.following){
-      pace+=(Number(s.walk&&motion)-pace)*(1-Math.exp(-dt*17));
-      const angle=2*Math.PI*((s.gait||0)+.33+row*.43);
-      const step=Math.sin(angle)*pace,side=Math.abs(Math.sin(desired));
-      chest.position.y+=.025*pace*Math.abs(Math.cos(angle));
-      chest.rotation.x+=pace*.084;
-      tail.rotation.z+=step*.137;
-      left.rotation.z-=step*.19;right.rotation.z+=step*.19;
-      feet.forEach((foot,i)=>{
-        const j=i?1:-1,up=Math.max(0,Math.cos(angle)*j)*pace;
-        foot.position.set(j*step*side*.062,up*.059,j*step*(1-side)*.097);
-        foot.rotation.z=j*step*.08
-      })
-    }
     shadow.position.set(x,y+.018,z+.026);
     shadow.scale.set(h*(bird?.96:1.29),h*(bird?.45:.59),1);
     shadow.material.opacity=bird?.47:.92;
     for(let i=0;i<soles.length;i++){
       const u=(i?1:-1)*(dir===2?.033:row===3?.117:.09)*h;
-      const shift=feet[i]?.position;
-      soles[i].position.set(x+u+sign*h*(shift?.x||0),y+.026,z+.032+h*(shift?.z||0));
-      soles[i].material.opacity=.98-9*(shift?.y||0);
+      soles[i].position.set(x+u,y+.026,z+.032);
       soles[i].scale.set(.36*h,.205*h,1)
     }
   }
-  return {display,update,stats:()=>({pose,position:body.position.toArray(),stride:feet.map(b=>b.position.toArray()),facing,attention,blink:blink.value.z,faces:body.geometry.index.count/3,depth:body.geometry.boundingBox.max.z-body.geometry.boundingBox.min.z,visible:body.visible})}
+  return {display,update,stats:()=>({pose,position:body.position.toArray(),facing,attention,blink:blink.value.z,faces:body.geometry.index.count/3,depth:body.geometry.boundingBox.max.z-body.geometry.boundingBox.min.z,visible:body.visible})}
 }
 export function residents(img){
   const art=readSheet(img.residents),shapes=new Map();
