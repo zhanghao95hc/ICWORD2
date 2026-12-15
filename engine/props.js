@@ -4,7 +4,7 @@ import {Workshop,PI,TAU} from './materials.js';
 const gold=0xe1a654,iron=0x283944,bronze=0x93602f;
 // Integrate only state-dependent drives. A speed change must never rotate
 // the whole elapsed time at the new rate. Ignore time spent in a cached room.
-export function drive(a,node,rate){
+export function drive(a,node,rate,reference){
   let last,speed,angle=0;
   a.effects.push((t,s)=>{
     const target=rate(s);
@@ -14,6 +14,15 @@ export function drive(a,node,rate){
       const next=T.MathUtils.damp(speed,target,4.7,dt);
       angle+=dt*(next+speed)*.5;
       speed=next
+      // Once the branch is live, take the short way around the dial to
+      // meet the master hand. Keep the angle unwrapped across twelve.
+      if(reference){
+        const phase=reference(s);
+        if(phase!=null){
+          const error=phase-angle;
+          angle+=Math.atan2(Math.sin(error),Math.cos(error))*(1-Math.exp(-4.8*dt))
+        }
+      }
     }
     last=t;node.rotation.z=angle
   })

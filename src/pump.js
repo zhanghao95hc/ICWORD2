@@ -37,7 +37,7 @@ function bank(index=1,error='',previous=0){
       sound.play('error');bank(index,mv>50?'压降过大。换大一档电容，减缓电压下降。':'容量超出空间限制。选择装得下的规格。',previous);select(4,true);return
     }
     sound.play('save');
-    talk([['lu','掉了 36.4 毫伏，灯没灭！可下面这排采样灯，还是每隔一拍才亮。'],['captain','泵转起来了。可是……那道紫光在往闸里钻！'],['lu','逆流鳐！供电压降和纹波混叠缠在了一起。它每次反击都会换一种故障，留意左上角。']],()=>pumpStep(2,'稳定供电 · 迎战逆流鳐'));
+    talk([['lu','掉了 36.4 毫伏，灯没灭！可下面这排采样灯，还是每隔一拍才亮。'],['captain','多出来的电荷，我能存进随身的泵里。你法力见底的时候，就由我给你补上。'],['captain','等等，那道紫光在往闸里钻！'],['lu','逆流鳐！供电压降和纹波混叠缠在了一起。它每次反击都会换一种故障，留意左上角。']],()=>pumpStep(2,'辛岚领悟「储能回灌」 · 攻击并为队友回复法力'));
   };
   const choices=values.map((v,i)=>btn('cap'+i,v+' µF',i===index?'chosen':'')).join('');
   show('experiment',frame('潮音泵站　·　板上储能柜',`<div class="experiment">
@@ -52,12 +52,10 @@ function distribute(){
   if(s.pump>=4)return toast(s.reserve==='shore'?'备用电力已送到西堤':'备用电力已送到信标');
   const pick=choice=>{
     s.reserve=choice;if(choice==='signal')sound.bell(3000);
-    talk(choice==='shore'?[['captain','西堤的灯亮起来了。这下船上的孩子们也知道，家里一切都好。'],['lu','岸上的稳压器还能在紧急时帮我们撑一下。去东边的检修梯，祁砚在工坊等我们。']]:
-      [['captain','听！她敲了三短一长。这回我终于能回敲了。'],['lu','把这道脉冲存进探针里。我们从东边的检修梯上工坊。']],()=>pumpStep(4,choice==='shore'?'西堤稳压 · 每战抵消一次致命伤害':'信标蓄能 · 初始增幅 +1'));
+    talk(choice==='shore'?[['captain','一楼，二楼……窗户一扇接一扇亮了。黎叔说孩子们已经排好队，准备下楼。'],['lu','岸上的稳压器还能在紧急时帮我们撑一下。去东边的检修梯，祁砚在工坊等我们。']]:
+      [['captain','我回了三短一长。听，她跟着敲了一遍，最后那一下，拖得可真长。'],['lu','把这道脉冲存进探针里。我们从东边的检修梯上工坊。']],()=>pumpStep(4,choice==='shore'?'西堤稳压 · 每战抵消一次致命伤害':'信标蓄能 · 初始增幅 +1'));
   };
-  show('choice',frame('最后一格电',`<p>主电源已恢复。备用电池还够点亮一条支线，陆汐把手悬在拨杆上。</p>`+
-    btn('shore','点亮西堤　·　每战抵消一次致命伤害','wide')+btn('signal','接通信标　·　每战初始增幅 +1','wide')+btn('wait','稍后决定','wide')),
-    {shore:()=>pick('shore'),signal:()=>pick('signal'),wait:()=>toMap()},()=>toMap());
+  show('choice',routeSwitch(false),{shore:()=>pick('shore'),signal:()=>pick('signal'),wait:()=>toMap()},()=>toMap());
 }
 function reserveText(){
   if(s.reserve==='signal')return '信标蓄能 · 初始增幅 +1';

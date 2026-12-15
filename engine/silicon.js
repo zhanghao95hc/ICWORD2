@@ -1,3 +1,4 @@
+import {contracts,prototypes,beacon} from './islands.js';
 import {drive} from './props.js';
 import {inlays,socket,roundel} from './inlay.js';
 import {bezel,pinnacle,portal} from './joinery.js';
@@ -55,15 +56,16 @@ function tools(a){
     a.floor(x,z,size,size,'via',1,1,y+.02);
     a.cyl(x,y+.034,z,size*.114,.03,gold,size*.086,8,none,false);
   }
-  function chrono(x,y,z,r,speed=1){
+  function chrono(x,y,z,r,speed=1,reference){
     a.cyl(x,y,z-.12,r*1.08,.22,brass,r*1.08,36,front);
     a.put(new T.CircleGeometry(r,48),'chrono',x,y,z+.015);
     a.hoop(x,y,z+.07,r,.038,porcelain);
     a.hoop(x,y,z+.08,r*1.055,.04,copper);
     const needle=a.luminous(new T.BoxGeometry(.04,.78*r,.037).translate(0,.34*r,0),x,y,z+.092,mint);
-    if(typeof speed==='function')drive(a,needle,s=>-speed(s));
+    if(typeof speed==='function')drive(a,needle,s=>-speed(s),reference);
     else a.effects.push(t=>needle.rotation.z=-t*speed);
-    a.cyl(x,y,z+.13,.085,.095,gold,.085,12,front)
+    a.cyl(x,y,z+.13,.085,.095,gold,.085,12,front);
+    return needle
   }
   function tank(x,y,z,r,h,mode){
     a.cyl(x,y+h*.5,z,r*.88,h*.89,ink,r*.88,20);
@@ -101,6 +103,7 @@ function linkage(a,engaged,apply){
   })
 }
 function docks({a,trace,light,wire,via,chrono}){
+  beacon(a);
   // Inlaid sense pair from the harbour clock, down the centre jetty and
   // along its crossbeam. Only the bonded leads extend over the sea.
   roundel(a,0,.025,.95,2.07,'compass');
@@ -457,7 +460,7 @@ function clockTree({a,light,trace,via,chrono,wire}){
   // The common clock source feeds both banks.
   a.cyl(0,-.06,1.48,.73,1.78,brass,.6,16);
   a.cyl(0,1.14,1.48,.35,1.27,'slate');
-  chrono(0,1.77,1.94,.99,s=>.72+s.relay.length*.52);
+  const master=chrono(0,1.77,1.94,.99,s=>s.relay.length===3?2.5:.72+s.relay.length*.52);
   a.cog(0,1.76,1.35,1.31,.28);
   for(const k of [-1,1]){
     // Equal-branch copper tubing: ferrules mark each split, ceramic collars
@@ -485,7 +488,8 @@ function clockTree({a,light,trace,via,chrono,wire}){
       light(k*2.84,1.96,z,.213,.262,.215,(t,s)=>[s.relay.length===3?mint:amber,blink(t*4,z<0?0:1.9)+.3])
     }
     for(const [x,z,h,index] of (k===1?[[6.04,-.45,0,2]]:[[-7.72,-9.76,2.1,0],[0,-15.35,3.55,1]])){
-      chrono(x,h+3.14,z-.27,.88,s=>s.relay.length===3?2.5:s.relay.includes(index)?1.87:.27);
+      chrono(x,h+3.14,z-.27,.88,s=>s.relay.length===3?2.5:s.relay.includes(index)?1.87:.27,
+        s=>s.relay.length===3?master.rotation.z:null);
       for(const sign of [-1,1]){
         a.beam([x+sign*.61,h,z-.23],[x+sign*.61,h+2.74,z-.23],.057,gold);
         light(x+sign*.61,h+1.58,z-.14,.067,1.75,.066,(t,s)=>[s.relay.length===3?blue:s.relay.includes(index)?gold:mint,.4+blink(t*4,s.relay.length===3?0:index)*1.36])
@@ -544,7 +548,8 @@ function crown({a,light,wire,trace,via}){
         const y=h-1.28+u*.58;
         a.box(x,y,-16.142,.764,.474,.081,brass);
         a.box(x,y,-16.087,.684,.415,.044,ink);
-        light(x,y,-16.044,.547,.298,.04,(t,s)=>[s.checked?mint:k>0?amber:blue,s.checked?(call(t-number*.12+3.2)?1.43:.37):.162+blink(t*2,j*.43+u*.64)]);
+        light(x,y,-16.044,.547,.298,.04,(t,s)=>s.checked?[mint,!t||call(t)?1.53:.57]:
+          s.stage===8?[amber,.25+.58*blink(t*2,u*.67)]:[u===3?blue:red,u===3?.17:.47+blink(t*2,number*.59)]);
         for(const side of [-1,1])a.box(x+side*.272,y,-16,.125,.125,.045,gold,[0,0,PI/4]);
         a.box(x,y,-16.011,.029,.338,.034,copper)
       }
@@ -659,7 +664,7 @@ function arenas({a,light,wire,tank,chrono,via,trace}){
   }
 }
 
-const systems={quay:docks,clock:divider,customs,vault:power,lab:sampler,pass:clockTree,spire:crown,arena:arenas};
+const systems={hall:contracts,model:prototypes,quay:docks,clock:divider,customs,vault:power,lab:sampler,pass:clockTree,spire:crown,arena:arenas};
 export function silicon(a){
   const g=tools(a);
   systems[a.key](g);

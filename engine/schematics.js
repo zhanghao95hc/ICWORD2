@@ -3,7 +3,7 @@ import {ease} from './choreography.js';
 
 const cyan=0x21f6ff,hot=0xff4928,gold=0xffb12f,white=0xfff8cc,green=0x4dff90,pink=0xff41ca,blue=0x627fff;
 const tau=Math.PI*2,{sin,cos}=Math;
-export const ink={latch:0x82d8ff,limit:0x7bff8e,compensate:0x00ecab,handshake:0xbba3ff,assertion:0xff79ac,centroid:0xffc267,route:0x65b4ff,zero:0x53ffd9,fsm:0xc594ff,proof:0xff93cf,spectrum:cyan,clamp:green,fanout:gold,interleave:0x6ad4ff,chop:0x74ffd1,buck:0xffc959,bridge:cyan,sar:gold,sync:0xb4faff,pump:green,switch:0xa6ff44,supply:green,phase:0x69acff,edge:gold,gate:hot};
+export const ink={edges:0x62ddff,reserve:0x63ffa7,dedup:0xc0a5ff,latch:0x82d8ff,limit:0x7bff8e,compensate:0x00ecab,handshake:0xbba3ff,assertion:0xff79ac,centroid:0xffc267,route:0x65b4ff,zero:0x53ffd9,fsm:0xc594ff,proof:0xff93cf,spectrum:cyan,clamp:green,fanout:gold,interleave:0x6ad4ff,chop:0x74ffd1,buck:0xffc959,bridge:cyan,sar:gold,sync:0xb4faff,pump:green,switch:0xa6ff44,supply:green,phase:0x69acff,edge:gold,gate:hot};
 // Coordinates are local to the component that is switching. Near and far edges
 // have real depth, so the silicon, contacts and characters can occlude each other.
 export function schematics({line,path,star,glow,ring}){
@@ -46,7 +46,53 @@ export function schematics({line,path,star,glow,ring}){
       }
       draw([floor(-width,-depth),floor(width,-depth),floor(width,depth),floor(-width,depth),floor(-width,-depth)],c,.04,1.14,true)
     };
-    if(tech==='latch'){
+    if(tech==='edges'){
+      // The aperture walks from the rising edge to the falling edge on hit two.
+      const edge=beat%2?-1:1,right=-edge*.63,gate=.68*open;
+      const y=x=>1.39+.54*sin(Math.PI*(x+gate));
+      path(46,i=>front(i*3.4-1.7,y(i*3.4-1.7)),col,.031,k*1.38);
+      draw([front(-1.68,.42),front(-.63,.42),front(-.63,.91),front(.63,.91),front(.63,.42),front(1.68,.42)],gold,.041,1.4);
+      for(const j of symmetric){
+        const x=right+j*(.54*(1-shut)+.058+release*.68);
+        plate(pt(x,.23,.67),pt(x,2.5,.67),j===edge?cyan:gold,.04);
+        via(floor(x,.67),col)
+      }
+      const sample=front(right,y(right));
+      ring(sample,size*(.36-.23*shut+.42*release),white,.034,k*1.4);
+      star(sample,size*(.08+.21*shut),col,k*1.6)
+    }else if(tech==='reserve'){
+      // The plates charge from the bottom, then close and discharge radially.
+      for(const j of symmetric){
+        const x=j*(.79-.51*shut),z=j*.09;
+        trace(j*1.45,-.45,x,.59+z,col);
+        plate(pt(x,.32,.59+z),pt(x,2.24,.59+z),j===1?gold:green);
+        for(let i=0;i<5;i++){
+          const h=.59+i*.343;
+          if(open>i*.18)sign(x+j*.21,h,j===1,white,.65+z,.073)
+        }
+        path(32,u=>pt(j*(x*j+.26*sin(u*Math.PI)),.31+2.12*u,-.72+.74*cos(u*tau)),col,.03,k*.9)
+      }
+      for(let j=0;j<3;j++)ring(pt(0,.13+j*.27),size*(.44+j*.3+release*1.1),j===1?gold:col,.043,k,true,.26*j,tau,24);
+      glow(front(0,1.25),green,1.18,k*shut)
+    }else if(tech==='dedup'){
+      // Duplicate 0111 tags align in parallel. Only the first row is released.
+      pins(1.25,.67,4,col);
+      for(const j of symmetric){
+        const y=1.25+j*(.81-.56*shut);
+        for(let i=0;i<4;i++){
+          const x=(i-1.5)*.53+j*(1-open)*.48;
+          const bit=(u,v)=>front(x+u,y+v);
+          const color=j<0?gold:i?col:white;
+          draw([bit(-.2,-.2),bit(-.2,.2),bit(.2,.2),bit(.2,-.2),bit(-.2,-.2)],color,.028,1.27);
+          if(i)plate(bit(0,-.094),bit(0,.094),color,.037);
+          else ring(bit(0,0),.086*size,color,.03,k,false,0,tau,10)
+        }
+      }
+      const scan=-1.27+2.54*open,cursor=front(scan,1.25);
+      draw([front(scan,.22),front(scan,2.28)],white,.025);
+      star(cursor,.11,white,k);
+      if(shut>.41)draw([front(-1.18,.76),front(1.18,1.24)],hot,.083,1.5);
+    }else if(tech==='latch'){
       // A precharged differential pair resolves into two opposite latched states.
       pins(1,.64,4,cyan);
       for(const j of symmetric){

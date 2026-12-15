@@ -15,6 +15,8 @@ import {resonance} from './resonance.js';
 export {choreography,sampleDuel} from './choreography.js';
 import {performers} from './stride.js';
 const themes={
+  hall:[0x47313a,0xffebca,0xbc8e6d,0xffdda3,3.2,1.58],
+  model:[0x102637,0xadf2ff,0x65769c,0xc7f1ff,2.37,1.76],
   quay:[0xffdeb3,0x98ceff,0xffba96,0xffdb95,4.42,1.6],
   clock:[0x432035,0xe7d8ff,0xc88876,0xffcd88,3.45,1.2],
   customs:[0x355468,0xb3dfff,0xcdbd92,0xffe8b1,3.3,1.32],
@@ -135,7 +137,7 @@ export function create(canvas,img,opts){
             outgoingLight=outgoingLight*(1.+edge*.57)+vec3(.13,.185,.225)*sheen*damp*(.53+grain);
             #include <opaque_fragment>`)
         }
-        if(['quay','pass','lab','clock','customs'].includes(name)){
+        if(['quay','pass','lab','clock','customs','hall'].includes(name)){
           shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
             vec2 uvSun=vec2(townPos.x-.77*townPos.y,townPos.z+.41*townPos.y);
             float shaft=uvSun.x+.52*uvSun.y+.18*sin(uvSun.y*.65+sunTime*.53);
@@ -159,10 +161,12 @@ export function create(canvas,img,opts){
       change(name,combat?.pic);
     }
     const battle=name==='arena',l=opts.motion?1:0;
-    const x=X(s.x),z=Z(s.y),y=ground(name,x,z),indoor=['clock','customs','lab'].includes(name);
+    const x=X(s.x),z=Z(s.y),y=ground(name,x,z),indoor=['hall','model','clock','customs','lab'].includes(name);
     const townView=name==='quay'&&z>-7?Math.min(1,(z+7)*.24):0;
     const shot=battle?duelCamera(combat,t,a.battlefield):null;
     const desired=battle?vec(shot.x,shot.y,0):vec(x*.91,y+.62,z-1.27-townView*.93);
+    if(name==='hall')desired.x=clamp(desired.x,-2.87,2.87);
+    if(name==='model')desired.x=clamp(desired.x,-3.35,3.35);
     if(!battle){
       const other=s.partnerPoint,on=!!other&&!!l;
       if(on){

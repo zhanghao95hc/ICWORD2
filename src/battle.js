@@ -141,7 +141,7 @@ function attackContact(f,skill,who,clip){
   const hit=impact(f,skill.power+(s.upgrade?modifiers.probe:0),skill,who,clip);
   if(f.life){
     const tech=skill.tech;
-    if((tech==='sar'||tech==='spectrum')&&present().length>1)f.mark=who;
+    if(['sar','spectrum','edges'].includes(tech)&&present().length>1)f.mark=who;
     if(tech==='handshake'||tech==='clamp')f.slow=Math.max(f.slow,modifiers.slow);
     if((tech==='latch'||tech==='assertion')&&hit.effective)f.slow=modifiers.weaken
   }
@@ -152,8 +152,11 @@ function masteryRefund(skill,unit,broken,remaining){
 }
 // Record each target separately. Marks, break windows and weakness changes
 // belong to the damaged monster, never to the encounter as a whole.
+function shieldPierce(skill,foe,who){
+  return skill.tech==='dedup'&&foe.mark&&foe.mark!==who?3:skill.pierce||1
+}
 function impact(f,base,skill,who,clip){
-  const correct=matchesFault(f,skill),pierce=skill.pierce||1;
+  const correct=matchesFault(f,skill),pierce=shieldPierce(skill,f,who);
   const effective=correct&&!skill.universal&&!f.stun;
   const doubled=f.stun;
   const extra=effective&&skill.tech==='fsm'?modifiers.recoding:0;
@@ -258,7 +261,7 @@ async function strike(skill,care=b.active){
   locked=true;b.aim=null;b.choosing=false;previewCommand(null);
   entry.mana=mana.rows.filter(r=>r.before!==r.after);
   for(const row of entry.mana){
-    const member=row.id===who?unit:partner;
+    const member=b.members.find(m=>m.id===row.id);
     member.mp=row.after
   }
   unit.bp-=cost;b.boost=0;
@@ -327,10 +330,10 @@ function victory(){
     toMap(true);
     if(b.i===0)talk([['captain','记录匣捞到了。红印从昨晚十一点开始……那是西堤开泵的时间。'],['lu','塔端先报欠压，接着才把船钟判错。走西侧高街，下泵房查那两毫秒。'],['captain','我跟你去。那根母线是我布的，电源这一路我来扛。']],()=>{toMap();toast('辛岚入队 · 按 1、2 切换领队或选择待命队员')});
     if(b.i===3)talk([['captain','西堤来信，教室的地板已经露出来了。水泵再起一次，灯也没暗。'],['lu','可工坊传回来的采样灯，还是两拍才亮一次。'],['captain','我去看看还剩多少电。中央配电台有一格备用，西堤和信标，只能选一边。']]);
-    if(b.i===1)talk([['qi','看瀑布上的三只表。现在一齐走了。八千次采样，阈值一零一零，塔端已签收。'],['captain','那为什么红灯还在亮？她再绕一圈，就要撞上潮头了。'],['lu','上塔查放行记录。趁升降梯还在路上，打开手记的「同行队员」，我们每人可以向别的专业学一招。']]);
-    if(b.i===2)talk([['qi','旧帧清完了。八扇窗都在等你的放行指令。'],['lu','先别发。上次我让泵站停着验收，漏掉了最要紧的两毫秒。'],['captain','好。你开灯，我开泵。就按昨晚西堤进水时那样来。']],retest);
+    if(b.i===1)talk([['qi','三只表对上了。收到一份签收回执，帧号 07。等一下……第二份。还是 07。'],['captain','她只敲了一次。红灯为什么又亮了？'],['qi',s.finds.includes('tickets')?'你们从海关抄来的票号呢？对，就是这张。我拿它去对塔里的放行记录。':'带上这两份回执。到了塔里，我要一张张查，看看同一个号怎么能用两回。'],['lu','我的探针能给那一帧做记号。你去比对，我来守着采样窗。']]);
+    if(b.i===2)talk([['qi','旧帧清完了。八扇窗都在等你的放行指令。'],['lu',s.finds.includes('archive')?'先等等。翻到工坊手稿那一页，祁砚写的“合泵点灯，待补测”。今天把它填上。':'先别发。上次我让泵站停着验收，漏掉了最要紧的两毫秒。'],['captain','好。你开灯，我开泵。就按昨晚西堤进水时那样来。']],retest);
   };
-  show('won',frame(b.i===2?'旧帧已清除':'信号恢复',`<p>${e.name}　·　第 ${b.turn} 回合<br>晶砂 +${e.prize}　${b.i===2?'八窗待测':'修复液 +1'}</p>`+btn('continue','继续旅程','wide')+historyButton(),'compact'),{continue:done,history:openBattleHistory});
+  show('won',frame(b.i===2?'旧帧已清除':'信号恢复',`<p>${e.name}　·　第 ${b.turn} 回合<br>晶砂 +${e.prize}　${b.i===2?'八窗待测':'修复液 +1'}</p>${b.i===1?'<p class="unlockNote">跨专业研习已开放 · 手记 → 同行队员</p>':''}`+btn('continue','继续旅程','wide')+historyButton(),'compact'),{continue:done,history:openBattleHistory});
 }
 function drawBattle(t,dt){
   const clip=b.anim?.clip,state=HD.sampleDuel(clip,b.anim?.update()||0,opts.motion);

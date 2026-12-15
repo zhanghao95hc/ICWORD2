@@ -33,7 +33,7 @@ fs.mkdirSync(dir,{recursive:true});
     await shot('stairs');
     const heights=await p.evaluate(()=>{const r=stage3D.stats();return [r.people['party-qi'],r.hero,r.people['party-captain']].map(m=>m.visible?m.position[1]:null)});
     assert.ok(heights.every(Number.isFinite)&&heights[0]>heights[1]&&heights[1]>heights[2]);
-    await p.keyboard.press('j');await click('save');await p.keyboard.press('Escape');await p.keyboard.press('1');await checkLead('lu');
+    await p.keyboard.press('j');await click('save');await click('manual');await p.keyboard.press('Escape');await p.keyboard.press('1');await checkLead('lu');
     await p.evaluate(()=>resume('manual'));await checkLead('qi');
     await p.evaluate(()=>{s={...fresh(),stage:2,heading:Math.PI/2,...HD.screen(1,2.5)};toMap(true)});
     await p.keyboard.press('3');await checkLead('lu');

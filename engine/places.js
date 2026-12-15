@@ -1,3 +1,4 @@
+import {hall,model} from './islands.js';
 import * as T from 'three';
 import {portal,bezel} from './joinery.js';
 import {arena} from './battlefields.js';
@@ -200,4 +201,4 @@ function spire(a){
   a.lamp(0,5.36,-14.68,0x31d9ff,21,7.8);
   orrery(a,0,6.78,-16.04,2.38);
 }
-export const places={quay,lab,pass:forest,vault,spire,arena,clock:interior,customs:interior};
+export const places={hall,model,quay,lab,pass:forest,vault,spire,arena,clock:interior,customs:interior};

@@ -4,8 +4,8 @@ import {X,Z,ground,clear} from './terrain.js';
 
 // Each view is a closed, rigged relief. Profile, rear quarter and back views have their own silhouette.
 // The pivot in the source atlas is halfway between the boot soles at (56,104).
-const ids=['captain','qi','kid','merchant','owl'];
-const rests=[-1,1,1,1,-1],S=112,quarter=Math.PI/4;
+const ids=['captain','qi','kid','merchant','owl','navigator'];
+const rests=[-1,1,1,1,-1,-1],S=112,quarter=Math.PI/4;
 const clamp=T.MathUtils.clamp,smooth=T.MathUtils.smoothstep;
 const wrap=v=>Math.atan2(Math.sin(v),Math.cos(v));
 const eyelids=[
@@ -116,8 +116,10 @@ function wardrobe(a,art,row){
     else if((far+=dt)>.84)seen=false;
     if(speaking&&!prev)timer=.84;prev=speaking;
     timer=Math.max(0,timer-dt);
-    let desired=watch?[0,-2,0,0,-1][row]*quarter:rests[row]*quarter;
+    let desired=watch?[0,-2,0,0,-1,-1][row]*quarter:rests[row]*quarter;
     if(seen)desired=attentive&&dist>.12?wrap(Math.atan2(dx,dz)-cameraYaw):yaw;
+    // The pilot stays beside the lectern, turning her head towards the visitor.
+    if(row===5)desired=dx>.26?quarter:dx<-.26?-quarter:yaw>=0?quarter:-quarter;
     if(!motion){yaw=desired;facing=Math.round(desired/quarter);turned=0}
     else turn(desired,dt);
     const offset=wrap(yaw-facing*quarter),dir=Math.abs(facing);
@@ -135,6 +137,7 @@ function wardrobe(a,art,row){
     }
     if(greeting>.48&&dir===0&&(row===0||row===2))pose=7;
     else if(greeting&&row!==3)pose=dir;
+    if(row===5)pose=0;
     body.geometry=model(pose);
     const sign=bird?(facing<0&&dir!==4?-1:1):facing>0&&dir!==4?-1:1;
     body.scale.set(sign*h,h,h);
@@ -173,6 +176,9 @@ function wardrobe(a,art,row){
   return {display,update,stats:()=>({pose,position:body.position.toArray(),facing,attention,blink:blink.value.z,faces:body.geometry.index.count/3,depth:body.geometry.boundingBox.max.z-body.geometry.boundingBox.min.z,visible:body.visible})}
 }
 export function residents(img){
+  const pilot=readSheet(img.pilotField);
+  let figure;
+  pilot.get=()=>figure??=hull(0,0,pilot);
   const art=readSheet(img.residents),shapes=new Map();
   art.get=(row,face)=>{
     const key=row*8+face;
@@ -199,7 +205,7 @@ export function residents(img){
       hide(){for(const p of people.values())p.display(false)},
       draw(p,s,yaw,t,dt,motion){
         const row=ids.indexOf(p.actor);if(row===-1)return false;
-        if(!people.has(p.id))people.set(p.id,wardrobe(a,art,row));
+        if(!people.has(p.id))people.set(p.id,wardrobe(a,row===5?pilot:art,row));
         people.get(p.id).update(p,s,yaw,t,dt,motion);
         return true
       },

@@ -8,7 +8,7 @@ function resetCamera(){
 }
 function siteList(){
   return points().map(p=>{
-    p.height=({kid:108,owl:92,merchant:138,qi:143,captain:147,jelly:119,bug:119,ray:109})[p.actor]||0;
+    p.height=({navigator:142,kid:108,owl:92,merchant:138,qi:143,captain:147,jelly:119,bug:119,ray:109})[p.actor]||0;
     p.flying=['jelly','bug','owl','ray'].includes(p.actor);
     p.lift=p.actor?p.height/90+(p.flying?.86:.51):p.dy?p.dy/96:.43;
     return p;
@@ -69,7 +69,7 @@ function placeTags(){
 }
 function rangeTo(p){return Math.hypot(s.x-p.x,(s.y-p.y)*90/49)}
 function reachable(p){return HD.clear(s.map,HD.X(s.x),HD.Z(s.y),HD.X(p.x),HD.Z(p.y))}
-const person=p=>['captain','qi','merchant','kid','owl'].includes(p.actor);
+const person=p=>['navigator','captain','qi','merchant','kid','owl'].includes(p.actor);
 function orient(dx,dz){
   if(Math.hypot(dx,dz)<1.e-6)return;
   s.heading=Math.atan2(dx,dz);
@@ -221,7 +221,10 @@ function scenery(t,dt){
     glow(786,415,158,'#ffb353',.27+.045*Math.sin(t*1.4));
     glow(1281,381,48,'#27ffe1',.4+.25*Math.sin(t*2.4));
     ripples([[710,491,165,287]],t);
-  }else ripples([[540,585,300,264]],t);
+  }else{
+    ripples([[540,585,300,264]],t);
+    if(mode==='end')homecoming(t)
+  }
   particles(t,'#ffe59b',78);
 }
 let lastFrame=0;
@@ -230,14 +233,14 @@ function render(ts){
   const dt=Math.min(.05,now-lastFrame);lastFrame=now;
   if(!document.hidden){
     if(mode==='map')move(dt);
-    if(!['load','title','drills','crew','report','techniques','study','loadMenu','settings','end','journal','chart','netlist','inspection','help','question'].includes(mode))s.elapsed+=dt;
+    if(!['load','title','drills','crew','report','techniques','study','loadMenu','saveMenu','settings','end','journal','echoes','chart','netlist','inspection','help','question'].includes(mode))s.elapsed+=dt;
     scenery(opts.motion?now:0,dt);revealScene();
   }
   requestAnimationFrame(render);
 }
 async function boot(){
   $('load').insertAdjacentHTML('afterbegin',crest);
-  const all=[...HD.textures,'ray','overture','dawn','duellists','guardians','residents','kidFace','merchantFace','owlFace','luFace','qiFace','captainFace','kid','qi','merchant','captain','owl','jelly','bug','dragon','traveller','companions'];
+  const all=[...HD.textures,'ray','overture','dawn','duellists','guardians','residents','pilotFace','pilotField','kidFace','merchantFace','owlFace','luFace','qiFace','captainFace','kid','qi','merchant','captain','owl','jelly','bug','dragon','traveller','companions'];
   let loaded=0;
   await Promise.all(all.map(async name=>{
     let a=img[name]=new Image();a.src=asset(name);await a.decode();document.querySelector('progress').value=++loaded/all.length;

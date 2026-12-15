@@ -134,7 +134,7 @@ const out=direct?'output/playwright/direct/':'output/playwright/';fs.mkdirSync(o
     await seal();await poi('merchant','shop');await click('probe');await click('tonic');await shot('shop');await key('Escape');await station();
     await poi('lab',null,'星轨工坊Ⅱ');await shot('lab');
     await poi('qi','talk');await dialog();
-    await key('j');await wait('journal');await click('save');await shot('journal');await key('Escape');
+    await key('j');await wait('journal');await click('save');await click('manual');await shot('journal');await key('Escape');
     await page.reload();await wait('title');await key('Enter');await wait('loadMenu');await click('manual');await wait('map');
     await poi('scope','experiment');await click('write');await shot('sampling');
     for(let j of [1,3]){await click('rate'+j);await click('write');assert.ok(await page.locator('.feedback.red').count())}

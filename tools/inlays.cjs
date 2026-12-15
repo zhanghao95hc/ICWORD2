@@ -57,12 +57,23 @@ fs.mkdirSync(dir,{recursive:true});
       tick(401.016,true);
       const delta=shaft.rotation.z-before;
       tick(0,true);
-      return {counts,gaps,delta,stopped:shaft.rotation.z}
+      const train={effects:[]},main={rotation:{}},branch={rotation:{}};
+      drive(train,main,()=>2.5);
+      drive(train,branch,s=>s.on?2.5:.3,s=>s.on?main.rotation.z:null);
+      const phaseError=i=>{
+        for(const tick of train.effects)tick(10+i/60,{on:i>=120});
+        return Math.abs(Math.sin((main.rotation.z-branch.rotation.z)/2))
+      };
+      for(let i=0;i<119;i++)phaseError(i);
+      const beforeSync=phaseError(119);
+      for(let i=120;i<300;i++)phaseError(i);
+      return {counts,gaps,delta,stopped:shaft.rotation.z,beforeSync,afterSync:phaseError(300)}
     });
     console.log(report);
     assert.deepEqual(report.gaps,[]);
     assert.ok(report.delta>0&&report.delta<.55*.016);
     assert.equal(report.stopped,0);
+    assert.ok(report.beforeSync>.5&&report.afterSync<.001);
     await page.goto(process.argv[2]||pathToFileURL(path.resolve('release/硅海回声.html')).href);
     await page.locator('[data-mode=title]').waitFor();
     await page.evaluate(()=>{s={...fresh(),...HD.screen(0,3.34),stage:5,pump:4};toMap(true)});
@@ -92,6 +103,6 @@ fs.mkdirSync(dir,{recursive:true});
     await page.evaluate(()=>{s={...fresh(),...HD.screen(-.88,9.08),stage:5,map:'lab',pump:4};toMap(true)});
     await page.waitForFunction(()=>stage3D.stats().map==='lab'&&!covering);
     await shot('archive');
-    console.log('PASS | seven deck supports, powered drive, port ascent, high street, pier and archive')
+    console.log('PASS | nine deck supports, powered drive, port ascent, high street, pier and archive')
   }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1})

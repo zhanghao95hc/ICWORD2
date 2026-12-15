@@ -62,7 +62,7 @@ export function duelCamera(f,t,room){
   const punch=ease(f.u,f.contact-.109,f.contact+.012)*(1-ease(f.u,f.last+.03,f.end-.055));
   const sweep=f.duet?Math.sin(Math.PI*ease(f.u,.082,f.last+.178))*fade:0;
   const kick=aid?0:f.age.reduce((sum,d)=>d<0?sum:sum+Math.sin(d*83)*Math.exp(-d*18),0)*fade;
-  const crane=({bridge:3.4,sar:1.8,gate:-1.3,switch:2,ray:4.6,dragon:-2.45,bug:2.42,jelly:-1.83})[f.tech]??.68;
+  const crane=({edges:2.27,reserve:-1.35,dedup:2.88,bridge:3.4,sar:1.8,gate:-1.3,switch:2,ray:4.6,dragon:-2.45,bug:2.42,jelly:-1.83})[f.tech]??.68;
   const pan=source+(aim-source)*shift;
   shot.x+=.115*sweep+ramp*(pan>0?pan*.65:pan*.93)+kick*dir*(big?.146:.083);
   shot.y+=ramp*(f.pic==='jelly'?.056:.066)+kick*.067;

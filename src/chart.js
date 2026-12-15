@@ -2,6 +2,8 @@
 function zone(){
   const x=HD.X(s.x),z=HD.Z(s.y);
   switch(s.map){
+    case 'hall':return z>1.4?'签押廊':x< -2?'侧窗照明台':x>2?'验收桌':'五列合同架';
+    case 'model':return z<1?'上层 · 快钟':z<8?'中层 · 慢钟':'下层 · 双岸';
     case 'quay':return z< -14?'望潮台':z<=-8?'差分井高街':z>5?'归航码头':x< -8.8?'西市小巷':x>8.8?'东堤小巷':z< -3?'钟楼阶道':'潮钟广场';
     case 'vault':return z>3.38?'下层检修道':'双母线泵室';
     case 'pass':return x>=15.6?'东岸塔梯':x>=12?'采样吊桥':z< -10.99?'听泉台':z<=-6?'瀑布高桥':z< -2?'时钟树石阶':Math.abs(x)<5?'临水木桥':x<0?'西岸':'东岸';
@@ -76,7 +78,7 @@ function chart(){
     <g pointer-events="none" color="#f8d599" transform="translate(54 61) scale(.87)">${compass}<text y="-47" text-anchor="middle" font-size="17" fill="#ffe9af">北</text></g>
     <polyline id="walkline" fill="none" stroke="#ffdf84" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 8"/>
     ${marks}<g pointer-events="none" transform="translate(${player})"><circle fill="#0b3039" r="10"/><path d="M0 -9L8 0 0 9 -8 0Z" fill="#5ffbdf" stroke="white" stroke-width="2"/></g>
-    </svg><footer><b>◆ ${specialists[s.leader||'lu'].name}</b>　　浅金为高地　横纹为阶梯<button class="circuitTab" data-id="netlist" tabindex="-1">电气图　G</button></footer></div><nav>
+    </svg><footer><b>◆ ${specialists[s.leader||'lu'].name}</b>　　浅金为高地　横纹为阶梯<button class="circuitTab" data-id="netlist" tabindex="-1">${s.receiver?'二号卷宗':'电气图'}　G</button></footer></div><nav>
     ${list.map((p,i)=>btn('goto'+i,'<i>'+(i+1)+'</i>'+p.label+(p.main?'　'+icon('star'):''))).join('')}
     ${btn('back','返回　Esc')}</nav></div>`;
   const commands={back:()=>toMap(),netlist:()=>netlist(chart)};

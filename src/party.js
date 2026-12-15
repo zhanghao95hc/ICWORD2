@@ -1,5 +1,5 @@
 "use strict";
-// A squad member has three boostable moves, a specialist attack, a wave and a signature.
+// Each starting kit is extended by one field technique during the prologue.
 const specialists={
   lu:{maxMp:24,name:'陆汐',face:'luFace',job:'混合信号设计',mastery:['analog','custom'],color:'#77f7ec',
     moves:[
@@ -29,6 +29,19 @@ const specialists={
     signature:{cost:2,tech:'gate',mp:9,name:'时钟门控',field:'rtl',desc:'停钟单体'},
     note:'前端设计状态机和跨域握手，后端负责时序与布线。状态重编码克制时每击追加 5 点。屏蔽布线克制时保护耐久比例最低的队员。'}
 };
+// Derived from story checkpoints so resumed saves and drills need no migration.
+const discoveries={
+  captain:{tech:'reserve',name:'储能回灌',field:'power',power:14,mp:7,cost:1,desc:'回灌',
+    milestone:'装入储能电容',ready:s=>s.pump>=2||s.stage>=3,transfer:5,brief:'为法力缺口最大的队友回 5 MP'},
+  lu:{tech:'edges',name:'双沿采样',field:'custom',power:10,hits:2,mp:6,cost:1,desc:'两击',
+    milestone:'校准四位阈值',ready:s=>s.stage>=5,brief:'命中两次，为队友留下标定'},
+  qi:{tech:'dedup',name:'帧号比对',field:'rtl',power:17,mp:6,cost:1,desc:'削盾',
+    milestone:'接通三座晶柱',ready:s=>s.stage>=6,brief:'克制且有队友标定时削盾 3 层'}
+};
+function learnedMove(id,state=s){
+  const skill=discoveries[id];
+  return skill.ready(state)?skill:null
+}
 const waves={
   lu:{name:'频谱扫描',tech:'spectrum',mp:8,all:true,field:'analog',power:14,cost:1,desc:'标定'},
   captain:{name:'浪涌钳位',tech:'clamp',mp:8,all:true,field:'power',power:12,cost:1,desc:'减攻'},
@@ -60,6 +73,12 @@ function manaPlan(skill,actor=currentUnit(),partner=skill.ids&&partnerFor(skill)
   const rows=(partner?[actor,partner]:[actor]).map(m=>({
     id:m.id,before:m.mp,after:Math.min(m.maxMp,m.mp+gain-cost)
   }));
+  // Use missing MP rather than a percentage. Ties follow party order.
+  if(skill.transfer){
+    const allies=present().filter(m=>m!==actor&&m.mp<m.maxMp);
+    const target=allies.sort((a,b)=>(b.maxMp-b.mp)-(a.maxMp-a.mp))[0];
+    if(target)rows.push({id:target.id,before:target.mp,after:Math.min(target.maxMp,target.mp+skill.transfer)})
+  }
   const short=rows.filter(r=>r.after<0);
   const who=short.length===2?'双方':partner&&short.length?specialists[short[0].id].name:'';
   return {cost,gain,rows,reason:short.length?who+'法力不足':''}
@@ -84,12 +103,13 @@ function crewPanel(focus){
   const ids=membersAt(s.stage),commands={back:()=>journal(1)};
   const unlocked=s.stage>=studyStage;
   const card=(id,i)=>{
-    const spec=specialists[id],extra=elective(id);
+    const spec=specialists[id],extra=elective(id),move=discoveries[id],known=learnedMove(id);
     commands['lead'+i]=()=>chooseLeader(i);
     if(unlocked)commands['learn-'+id]=()=>studyMenu(id);
     const badge=unlocked?(extra?'已研习 · '+extra.name:'跨专业研习　＋'):'栈桥战后开放研习';
     return `<article style="--tone:${spec.color}"><div class="memberPhoto" data-photo="${id}"></div>
       <h3>${spec.name} <small class="mpCapacity">MP ${spec.maxMp}</small></h3><small class="expertise" aria-label="本职专精">${spec.mastery.map(key=>fieldBadge(key,true)).join('')}</small><p>${spec.note}</p>
+      <div class="fieldLesson ${known?'known':''}"><b>${icon(known?'check':'clock')} ${move.name}</b><small>${known?move.brief:move.milestone+'后领悟'}</small></div>
       ${btn('lead'+i,(s.leader||'lu')===id?'正在领队':'由'+spec.name+'领队','lead',id===(s.leader||'lu'))}
       ${btn('learn-'+id,icon('book')+' '+badge,'learn',!unlocked)}</article>`
   };
@@ -229,7 +249,7 @@ function battleMenu(preferred=''){
         const name=m.name+(partner?' · '+specialists[partner.id].name:'');
         add(id,partner?'duo':m.all?'array':role==='绝技'?'chip':field.glyph,name,desc,()=>beginAim(id),{
           off:!!reason,style:field?.color,damage:damageLine(card),
-          cls:(role==='选修'?'elective ':'')+(effective?'effective':''),
+          cls:(role==='选修'?'elective ':role==='领悟'?'learnedSkill ':'')+(effective?'effective':''),
           attr:`${card.mana.reason?'data-short="true" ':''}data-tech="${m.tech}"${field?' data-field="'+m.field+'"':''}`
         })
       }
@@ -299,7 +319,7 @@ function foeInfo(f){
   const name=targets.length>1?'全队':targets.length?specialists[targets[0].id].name:'';
   const info=f.life<=0?'已击退':f.stun?'破盾 · 承伤翻倍':f.gated?'停钟 · 行动中断':
     (surge(f)?'强攻':faultOf(f).name)+' → '+name;
-  return `<div><i>${'ABC'[f.slot]}</i><b>${f.name}</b><em class="${f.mark?'tagged':''}">${f.life}</em></div>${bar(f.life,f.max,'redBar')}
+  return `<div><i>${'ABC'[f.slot]}</i><b>${f.name}</b><em class="${f.mark&&f.life?'tagged':''}" data-mark="${f.mark===currentUnit().id?'待队友接力':'标定 +'+modifiers.mark}">${f.life}</em></div>${bar(f.life,f.max,'redBar')}
     <div class="weakness">${icon('shield')} ${f.shield}${faultOf(f).weak.map(key=>fieldBadge(key)).join('')}</div>
     <small class="${surge(f)&&targets.length?'red':''}">${info}</small>`
 }

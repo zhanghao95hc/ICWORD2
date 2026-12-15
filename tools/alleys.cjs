@@ -24,7 +24,7 @@ async function readBench(label,image){
   await go(label);await mode('instrument');await key('e');await key('e');await snap(image);await key('e');await talk()
 }
 await readBench('上弦的齿轮','divider');
-await key('j');await p.locator('[data-id=save]').click();
+await key('j');await p.locator('[data-id=save]').click();await p.locator('[data-id=manual]').click();
 await p.reload();await mode('title');await key('Enter');await p.locator('[data-id=manual]').click();
 await arrived('白昼钟表铺');await go('返回潮汐港');await arrived('潮汐港');
 await go('旧海关');await arrived('旧海关');await go('调查半张图纸');await talk();

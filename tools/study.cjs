@@ -52,7 +52,7 @@ fs.mkdirSync(dir,{recursive:true});
     await click('learn-qi');await click('study-sar');await click('yes');await shot('studied');
     const enrolled={lu:'pump',captain:'centroid',qi:'sar'};
     assert.deepEqual((await slots())[0].study,enrolled);
-    await key('Escape');await click('save');await key('Escape');
+    await key('Escape');await click('save');await click('manual');await key('Escape');
     await p.reload();await wait('title');await click('load');await click('manual');await wait('map');
     assert.deepEqual(await p.evaluate(()=>s.study),enrolled);
     await p.evaluate(()=>{opts.motion=false;fight(2);b.members[1].hp=70;b.foes[0].shield=1;b.members[0].bp=0;battleMenu()});
@@ -83,7 +83,8 @@ fs.mkdirSync(dir,{recursive:true});
     assert.deepEqual(await p.evaluate(()=>drillStudy),{});
     assert.deepEqual(await slots(),before);
     await p.evaluate(()=>{s={...fresh(),stage:7,study:{captain:'zero'}};fight(2);faultReport()});
-    await shot('mixed');assert.equal(await byId('use1').locator('.counterList span').count(),6);
+    await shot('mixed');assert.equal(await byId('use1').locator('.counterList span').count(),7);
+    assert.match(await byId('use1').innerText(),/储能回灌/);
     await key('Escape');
     const count=await p.evaluate(async()=>{
       const ids=['lu','captain','qi'];

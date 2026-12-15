@@ -11,6 +11,9 @@ document.addEventListener('keydown',ev=>{
   if(['map','battle'].includes(mode)&&['1','2','3'].includes(k)){
     ev.preventDefault();if(!locked&&!ev.repeat)(mode==='map'?chooseLeader:selectUnit)(+k-1);return
   }
+  if(mode==='talk'&&['arrowleft','arrowright'].includes(k)){
+    ev.preventDefault();if(!ev.repeat)activate(k==='arrowleft'?'previous':'next');return
+  }
   if(k==='v'&&(mode==='battle'||mode==='techniques')){
     ev.preventDefault();if(!locked&&!ev.repeat)(mode==='techniques'?back:openTechniques)();return
   }
@@ -44,6 +47,7 @@ document.addEventListener('keydown',ev=>{
   if(mode==='map'||k==='shift')return;
   if(!moves.includes(k)&&k!=='tab')return;
   const left=['a','arrowleft'].includes(k),right=['d','arrowright'].includes(k),up=['w','arrowup'].includes(k),down=['s','arrowdown'].includes(k);
+  if((mode==='saveMenu'||mode==='loadMenu')&&(left||right)){activate(left?'prevPage':'nextPage');return}
   if(mode==='settings'&&(left||right)&&selection<6){activate(left?'less':String(selection));return}
   if(mode==='layout'&&['arrowup','arrowdown','w','s'].includes(k)){select(clamp(selection+(up?-4:4),0,10));return}
   if(mode==='study'&&(up||down)){
@@ -85,7 +89,7 @@ function pointEvent(ev){
 canvas.onpointermove=ev=>{canvas.style.cursor=mode==='map'&&pointEvent(ev).pick?'pointer':'default'};
 $('game').addEventListener('click',ev=>{
   if(locked||mode==='load'||$('tools').contains(ev.target))return;
-  if(mode==='talk')return activate('next');
+  if(mode==='talk')return activate(ev.target.closest('[data-id=previous]')?'previous':'next');
   const button=ev.target.closest('button');
   if(button){
     if(button.disabled)return;

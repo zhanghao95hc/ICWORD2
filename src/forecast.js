@@ -16,7 +16,7 @@ function forecastAttack(skill,opponent=chosen()){
   return {rows,cost,hits,damage,shield,refund}
 }
 function skillCards(){
-  const unit=currentUnit(),spec=specialists[unit.id],guest=elective(unit.id);
+  const unit=currentUnit(),spec=specialists[unit.id],guest=elective(unit.id),learned=learnedMove(unit.id);
   const cards=new Map();
   const add=(id,skill,reason='')=>{
     const cost=commandCost(skill),tech=skill.tech;
@@ -31,10 +31,11 @@ function skillCards(){
     const mana=manaPlan(skill);
     reason||=mana.reason;
     cards.set(id,{id,skill,reason,cost,mana,attack:skill.power?forecastAttack(skill):null,
-      role:skill.ids?'联携':skill===guest?'选修':skill===spec.signature?'绝技':skill.field?'本职':'指令'})
+      role:skill.ids?'联携':skill===guest?'选修':skill===learned?'领悟':skill===spec.signature?'绝技':skill.field?'本职':'指令'})
   };
   spec.moves.forEach((m,i)=>add(['a','d'][i]||m.tech,m));
   add('wave',waves[unit.id]);add(spec.signature.tech,spec.signature);
+  if(learned)add(learned.tech,learned);
   if(guest)add(guest.tech,guest);
   for(const pair of pairs)if(partnerFor(pair))add(pair.tech,pair);
   add('guard',{tech:'guard',name:'防护'});
@@ -57,8 +58,11 @@ function techniqueEffect(skill){
     const m=present().filter(n=>n!==currentUnit()).sort((a,b)=>a.bp-b.bp)[0];
     return '为增幅最少的另一名队员补充 1 点。'+(m&&m.bp<3?'当前由'+specialists[m.id].name+'获得。':'当前没有可补充的队员。')
   }
-  if((tech==='sar'||tech==='spectrum')&&present().length===1)return '需要另一名队员在场才能标定。当前仅造成伤害。';
+  if(['sar','spectrum','edges'].includes(tech)&&present().length===1)return '需要另一名队员在场才能标定。当前仅造成伤害。';
   const effect={
+    edges:'上升沿和下降沿各取一次样。命中两次后留下标定，另一名队员下次命中追加 8 点，标定不叠加。',
+    reserve:'攻击并将储能转给缺少法力点数最多的另一名在场队员，最多回复 5 MP。缺口相同按队伍顺序选择。',
+    dedup:'比对队友留下的标定，消耗它追加 8 点。若同时克制，削盾从 1 层提高至 3 层。',
     bridge:'模拟单体攻击。用差分读出压制两路输入上共同的干扰。',
     edge:'数字后端单体攻击。通过缩短关键路径抑制建立违例与采样抖动。',
     fanout:'同时攻击全部存活敌人。每个目标独立计算克制和削盾。',
@@ -97,7 +101,9 @@ function sideNote(card){
   const ok=a.rows.some(r=>r.matched&&r.after.life);
   if(a.rows.some(r=>r.contacts.some(h=>h.bonus)))lines.push('标定 +'+modifiers.mark);
   if(tech==='fsm'&&a.rows[0].matched)lines.push('克制 +'+modifiers.recoding);
-  if((tech==='sar'||tech==='spectrum')&&present().length>1&&a.rows.some(r=>r.after.life))lines.push('标定队友 +'+modifiers.mark);
+  if(['sar','spectrum','edges'].includes(tech)&&present().length>1&&a.rows.some(r=>r.after.life))lines.push('留下标定 +'+modifiers.mark);
+  if(tech==='reserve')lines.push(card.mana.rows.length===1?'无需回灌':'储能回灌');
+  if(tech==='dedup'&&a.rows[0].matched)lines.push(a.rows[0].contacts[0].bonus?'比对命中':'标定后削盾 3');
   if(['latch','assertion'].includes(tech)&&ok)lines.push('敌攻 −'+modifiers.weaken);
   if(['clamp','handshake'].includes(tech)&&a.rows.some(r=>r.after.life))lines.push('敌攻 −'+modifiers.slow);
   if(['centroid','sync','compensate'].includes(tech))lines.push('自护 80%');
@@ -144,7 +150,7 @@ function previewSkill(id,preview){
   const mana=card?.mana;
   const bp=card?.cost?(skill.ids?'各 ':'')+card.cost+' 增幅':'';
   const cost=care||id==='heal'?'消耗 1 瓶':[bp,mana?.cost?mana.cost+' MP':mana?.gain?'+'+mana.gain+' MP':''].filter(Boolean).join(' · ');
-  const tag=field?field.name+(card.role==='选修'?' · 选修':card.role==='绝技'?' · 绝技':' ★'):skill?.ids?'双人联携':'';
+  const tag=field?field.name+(['选修','绝技','领悟'].includes(card.role)?' · '+card.role:' ★'):skill?.ids?'双人联携':'';
   const heading=`<div class="skillHeading">${preview?'<em>预览</em>':''}<strong>${name}</strong><span style="color:${field?.color||'var(--aqua)'}">${tag}</span><small>${cost}</small></div>`;
   const note=text=>`<div class="skillNote">${text}${manaBalance(card)}</div>`;
   if(card?.attack){
@@ -223,7 +229,7 @@ function detailContent(card){
     const after=Math.min(3,left+Number(refund)+Number(!cost));
     const finished=rows.every(r=>!r.after.life)&&rows.length===liveFoes().length;
     const balance=reason||finished?'':'增幅 '+member.bp+' → '+after+(refund?'（含击破返能）':'')+'。';
-    rule=split+'每击削盾 '+(skill.pierce||1)+' 层。'+(skill.universal?'':'未克制按 '+Math.round(100*modifiers.offField)+'% 四舍五入。')+'破盾后续击翻倍。'+balance
+    rule=split+'每击削盾 '+shieldPierce(skill,rows[0].foe,member.id)+' 层。'+(skill.universal?'':'未克制按 '+Math.round(100*modifiers.offField)+'% 四舍五入。')+'破盾后续击翻倍。'+balance
   }else{
     const targets=skill.tech==='heal'?b.members:skill.tech==='supply'?present():skill.tech==='gate'?[chosen().stun?liveFoes().find(f=>!f.stun)||chosen():chosen()]:[member];
     const health=skill.tech==='supply'?healing.supply:skill.tech==='heal'?healing.tonic:0;

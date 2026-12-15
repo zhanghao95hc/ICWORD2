@@ -1,0 +1,20 @@
+{
+  "method": "OpenAI built-in imagegen, transparent background. In-project references. WebP build via tools/pilot.cjs.",
+  "portraits": [
+    {
+      "source": "art/pilot.png",
+      "references": [
+        "assets/captainFace.webp"
+      ],
+      "prompt": "Draw a NEW original game character portrait in the same highly finished traditional watercolor and fine ink etched JRPG illustration style as this reference, only use it for the style, quality and family resemblance. Create the captain's grown-up daughter, a young adult sea pilot age 24. Single square waist-up dialogue cutout, torso and eyes facing toward the LEFT in three quarter view. Focused, brave, slightly tired, mouth barely open to speak. A distinct younger face, sun-kissed skin, a few freckles, striking expressive warm hazel eyes, short wavy smoky ash lavender hair blowing to the right with one small braid, a narrow wine red woven sailor's band tied through it. No hat, no epaulets. Cream stormproof sailing jacket with intricate bronze closures, a deep peacock teal short shoulder cape with a navy blue interior and gold trimmed edges, small exquisite round brass compass brooch with subtle geometric circuit traces. A warm golden rim light on left. Beautiful natural anatomy with delicate linework, bloom of pigment in fabric, richly shaded. No hands in frame. Match reference scale, full head and shoulders with clear margins on top and sides and bleed off the bottom only. FULLY transparent background. No other people, no backdrop, no frame, no words, no decorations outside the figure."
+    },
+    {
+      "source": "art/pilot-field.png",
+      "references": [
+        "art/pilot.png",
+        "assets/captain.webp"
+      ],
+      "prompt": "A single original pixel art character for an HD-2D RPG. Make a small full body field sprite of the young woman in reference one, preserving her shorter wavy ash lavender hair with little side braid and red ribbon, hazel eyes, white sailor jacket, teal short cape with brass compass and gold trim. Add brown leather belt with small pouch, navy breeches tucked into brown cuffed sailor boots. No hat. Replicate ONLY the pixel art scale and pose of the character in reference two. Three-quarter view facing LEFT, standing upright neutral at rest, arms relaxed at sides, both boot soles on same level. Iconic chibi proportions: head is 40% of height, large sparkling eyes and short body. Keep her distinct and easily readable. Crisp old-school SQUARE PIXELS, as if 66 by 96 pixels enlarged with nearest-neighbor, visible stair step outline, hand-clustered highlights and shadows. One isolated complete figure from top of head down to heels against fully transparent background with small clear margin on all sides. No cropped parts, no shadow, no text, no props or scenery."
+    }
+  ]
+}

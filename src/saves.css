@@ -1,0 +1,31 @@
+/* One page fits the fixed game viewport at every presentation scale. */
+.panel.saveBook{width:1128px;padding:31px 46px 30px;background:var(--etch),var(--glass)}
+.saveBook header{font-size:38px;margin-bottom:21px}
+.saveBook .saveRow{display:grid;grid-template-columns:138px 1fr 182px 203px;align-items:center;gap:17px;width:100%;height:86px;padding:8px 24px 8px 12px;text-align:left;color:var(--ivory);border:1px solid var(--line);font-size:23px}
+.panel .saveAuto:not(.sel):not(.unit),.saveBook .saveNow{background:linear-gradient(102deg,#11535eaa,#0f2d3c77 68%,#14505288);border-color:#74c3b890}
+.saveBook .slotLabel{display:flex;align-items:center;justify-content:center;gap:12px;height:50px;border-right:1px solid #c7a86670;font:25px var(--serif);color:#87e7d3}
+.saveBook .slotLabel .ic{font-size:22px}
+.saveList .slotLabel{color:var(--gold);font:30px Georgia;font-variant-numeric:tabular-nums}
+.saveBook small{font:18px/1.45 var(--body);color:#b4c9ca}
+.savePlace,.saveTime{display:grid;gap:3px}
+.savePlace b{font:26px var(--serif);color:var(--ivory);letter-spacing:2px}
+.savePlace small,.saveTime small{white-space:nowrap}
+.saveTime{display:block;text-align:right;font:23px/1.45 Georgia,var(--body);font-variant-numeric:tabular-nums}
+.saveTime .ic{font-size:18px;margin-right:3px;color:var(--brass)}
+.saveTime small{display:block}
+.saveParty{display:flex;margin-left:auto;align-items:center;justify-content:flex-end;isolation:isolate}
+.saveParty .cameo{height:55px;width:55px;margin-left:-5px}
+.saveParty .cameo:first-child{z-index:1;border-color:#ffe896}
+.saveCaption{display:flex;align-items:center;justify-content:space-between;margin:16px 0 11px;color:var(--gold);font-size:22px;gap:21px}
+.saveCaption:before{content:"";order:1;flex:1;height:1px;background:linear-gradient(90deg,#c9a36d87,#608b976b)}
+.saveCaption small{order:2}
+.saveList{display:grid;gap:7px}
+.panel.saveBook .vacant:not(.sel){background:linear-gradient(95deg,#17313bc9,#081b27a6);border:1px dashed #7c9ca061}
+.saveBook .saveRow.vacant:disabled{opacity:.72}
+.saveBook .freeSlot{grid-column:2/-1;display:flex;align-items:center;gap:13px;font-size:21px;letter-spacing:2px}
+.saveBook .saveRow:not(.sel) .freeSlot{color:#a2bab8}
+.saveRow.sel .slotLabel{color:var(--ink);border-color:#67522e73}
+.saveFoot{display:flex;align-items:center;gap:17px;margin-top:20px}
+.saveFoot button{font-size:20px;min-width:132px;padding:10px 17px}
+.saveFoot span{font:22px Georgia,var(--body);color:var(--gold);min-width:79px}
+.saveFoot small{margin-left:auto;margin-right:9px}

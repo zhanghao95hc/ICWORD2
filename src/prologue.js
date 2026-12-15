@@ -20,19 +20,20 @@ function receiver(diff=false,tower=false,focus=0){
   const trace=`<svg class="meterGlass" viewBox="0 0 900 260" role="img" aria-label="甲尺含船钟与共模干扰，乙尺记录共模干扰">
     <path d="M130 49H880M130 132H880M130 215H880" fill="none" stroke="#9cd5c759"/>
     <g fill="#dfdcc4" font-size="20"><text x="23" y="56">甲尺 A</text><text x="23" y="139">乙尺 B</text><text x="23" y="222">${diff?(tower?'塔端回放':'A − B'):'等待相减'}</text></g>
-    ${scope(t=>swell(t)+signal(t)*.46,49,'#7de7e7')}${scope(swell,132,'#eabf7b')}
-    ${diff?scope(tower?t=>-Math.sin(2*Math.PI*t):signal,215,tower?'#ffad83':'#75ffca'):''}</svg>`;
+    ${scope(t=>swell(t)*.61+signal(t)*.54,49,'#7de7e7')}${scope(t=>swell(t)*.61,132,'#eabf7b')}
+    ${diff?scope(tower?t=>-.54*Math.sin(2*Math.PI*t):t=>.54*signal(t),215,tower?'#ffad83':'#75ffca'):''}</svg>`;
   const audition=atTower=>{receiver(diff,atTower,atTower?1:0);listen(atTower?1000:3000)};
   const done=()=>talk([
-    ['lu','两根线一起涨的那部分消掉了。你女儿的船钟是三千赫兹，塔端却把它认成了一千赫兹的退潮令。'],
+    ['lu','一毫秒里，她敲的钟振了三次，塔上回放的只有一次。三千赫兹进了塔，出来成了一千赫兹。'],
     ['captain','那盏红灯一亮，归潮号就得掉头。她已经绕着暗礁走了两圈。'],
-    ['lu','西侧的供电灯还在闪。先从南泊位取回记录匣。按 R 查水母和容甲蟹的弱点，破开它们的盾。']
-  ],()=>update(1,'差分记录已保存 · 沿金线去南泊位'));
+    ['captain','南泊位的记录匣会记下变调的时刻。你看，那只水母把触须缠在了两条线上。'],
+    ['lu','那就用刚才的办法，把两边一起冒出来的噪声消掉。']
+  ],()=>update(1,'南泊位 · 战斗中按 R 查看干扰和克制技能'));
   show('receiver',frame('潮汐港　·　差分检流井',`<div class="experiment">
     <div class="legend"><span>输入焊盘　/　双路探针</span><b>${label}　·　1 ms</b></div>
     ${trace}${cadence(hz)}
     <div class="row">${btn('ship','试听船钟',!tower?'chosen':'')}${btn('tower','试听塔端',tower?'chosen':'')}</div>
-    <div class="feedback">${diff?'钟声节奏相同。切换船、塔两端，比较同一毫秒内有几次起伏。':'海浪让两把尺同时抬高，只有甲尺接着船钟。拉下手柄，扣掉共同的起伏。'}</div>
+    <div class="feedback">${diff?'船端 3 kHz，塔端 1 kHz。节奏没变，塔把归航钟听成了退潮令。':'海浪让两把尺同时抬高，只有甲尺接着船钟。拉下手柄，扣掉共同的起伏。'}</div>
     <div class="row">${diff?btn('record','记录两端差异'):btn('subtract','拉下相减手柄　A − B')}${btn('back','离开检流井')}</div></div>`,'bench'),
     {ship:()=>audition(false),tower:()=>audition(true),subtract:()=>{receiver(true,false,2);listen(3000)},record:done,back:()=>toMap()},()=>toMap(),focus)
 }
@@ -82,19 +83,22 @@ function retest(index=0,ran=false){
   const [,cap,rate]=trials[index],ok=ran&&index===2,mv=(8000/cap).toFixed(1);
   const hint=['欠压触发保护，采样降到 4 kS/s。检查只补储能的记录。','供电已稳，保护档却没有退出。切到现场联试，核对重写后的寄存器。','两毫秒过去，电压、采样率和阈值均合格。三千赫兹，归航！'];
   function send(){
-    s.checked=true;save();sound.play('save');listen(3000);
+    s.checked=true;save();sound.play('save');
     talk([
-      ['captain','三短一长……她答我了！她说，“娘，你还记得给我留灯啊。”'],
-      ['lu','那张空着的验收单，终于可以填上了。泵开着，塔亮着，归潮号也到家了。'],
-      ['qi','外海还有七艘船。下一座岛刚给我回信，他们的柜子最多只能装一百微法。'],
-      ['lu','把那封信钉到二号机的图纸上。今晚，先把人接回来。']
+      ['pilot',s.reserve==='shore'?'归潮号呼叫岸上。西堤的灯我看见了。娘，你还在闸边吗？':s.reserve==='signal'?'娘！刚才那一声我听见了。你也把最后一下拖得那么长。':'归潮号呼叫岸上。三短一长，收得到吗？'],
+      ['captain','我在。八扇窗都绿了。慢慢过礁，娘等你。'],
+      ['pilot',s.finds.includes('tickets')?'八个人，一个不少。还有给守塔人的围巾，拆了点红毛线补船旗，可不许嫌短。':'收到。最后一根浮标过了……绳子接住！'],
+      ['qi',s.finds.includes('divider')?'小葵送来了昨夜的刻痕纸。新钟和旧摆轮一拍不差。07 号这次只放行了一回。':'船靠岸了。07 号只放行了一回。陆汐，借你的笔用用。'],
+      ['lu','给。合泵点灯这一栏，我先签。辛岚，麻烦在旁边签上开泵人的名字。'],
+      ['qi','还有七艘船在雾里。外岛说他们也想装灯，但柜子里只放得下一百微法。'],
+      ['lu','这回先把那一百微法写在新图纸上。今晚，咱们先把船接回来。']
     ],finale)
   }
   show('retest',frame('天镜灯塔　·　合泵点灯复测',`<div class="experiment">
     <div class="row">${trials.map(([tag],i)=>btn('case'+i,tag,i===index?'chosen':'')).join('')}</div>
     <div class="legend readings"><span>板端储能　${cap} µF</span><b>${ran?'压降　'+mv+' mV':'启动负载　4 mA'}</b><span>${index===2?'阈值　1010₂':'旧档　23:00'}</span></div>
     ${ran?pumpTrace(cap,rate,index?100:0,index===0):'<div class="meterGlass standby">待命　/　同时启动水泵与引航灯</div>'}
-    ${ran?cadence(rate===8?3000:1000):'<div class="cadence">验收　·　压降 ≤ 50 mV　／　采样保持 8 kS/s　／　船钟判为 3 kHz</div>'}
+    ${trialLamps(ran,mv,rate)}
     <div class="feedback ${ran&&!ok?'red':''}" role="status">${ran?hint[index]:'选取记录回放，或切到现场联试。旧档只供对照，不会覆盖当前设置。'}</div>
     <div class="row">${btn('run',index===2?'同时开泵、点灯':'重放启动记录')}${btn('answer','回应归潮号','',!ok)}${btn('leave','稍后再测')}</div></div>`,'bench'),
     {...Object.fromEntries(trials.map((_,i)=>['case'+i,()=>{sound.bell(0);retest(i)}])),
@@ -102,6 +106,7 @@ function retest(index=0,ran=false){
 }
 
 function netlist(cancel){
+  if(s.receiver)return islandBook(cancel,'netlist');
   const power=s.pump>=2,rate=s.stage>=4,lit=s.checked;
   const readout=[
     ['quay','输入焊盘',s.stage?'3 kHz':'待相减',s.stage>0],
@@ -135,6 +140,7 @@ function netlist(cancel){
 // the next chip. Route through the same exits as normal walking, even on a
 // remote inspection request, so this never unlocks a closed story gate.
 function inspection(i=0){
+  if(s.receiver)return islandBook(()=>journal(6));
   const rows=[
     ['钟声判决','辛岚的女儿','3 kHz 归航，1 kHz 退潮。','输入与采样',s.checked?'合泵时收到 3 kHz 的新呼号。':s.stage>=4?'台架已恢复 3 kHz，等待塔端联试。':s.stage?'船端 3 kHz，塔端却报 1 kHz。':'两把尺都在涨。先听辛岚的船钟。','quay','captain'],
     ['启动压降','西堤泵工','4 mA 持续 2 ms，跌落不超过 50 mV。','板上储能',s.pump>=2?'220 µF，跌落 36.4 mV。':s.pump?'昨夜 100 µF，跌落 80 mV。':'泵站尚无读数。','vault','logbook'],

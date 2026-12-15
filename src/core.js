@@ -1,27 +1,29 @@
 "use strict";
 const $=id=>document.getElementById(id), ui=$('ui'), canvas=$('world'), c=canvas.getContext('2d',{alpha:true}), img={};
 const asset=name=>window.ART?.[name]||'assets/'+name+'.webp';
-const W=1600,H=900, names={quay:'潮汐港',lab:'星轨工坊',pass:'鸣泉栈桥',spire:'天镜灯塔',vault:'潮音泵站',clock:'白昼钟表铺',customs:'旧海关'};
+const W=1600,H=900, names={hall:'海关议事厅',model:'风暴沙盘室',quay:'潮汐港',lab:'星轨工坊',pass:'鸣泉栈桥',spire:'天镜灯塔',vault:'潮音泵站',clock:'白昼钟表铺',customs:'旧海关'};
 const roman=['Ⅰ','Ⅱ','Ⅲ','Ⅳ'],clamp=(x,a,b)=>Math.max(a,Math.min(x,b)), dist=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.45);
-const cache={};
+const cache={},storagePrefix='Echoes.v1.';
 function read(key){
-  try{return JSON.parse(localStorage.getItem('Echoes.v1.'+key))||cache[key]}catch{return cache[key]}
+  try{return JSON.parse(localStorage.getItem(storagePrefix+key))||cache[key]}catch{return cache[key]}
 }
 function put(key,obj){
-  cache[key]=structuredClone(obj);
-  try{localStorage.setItem('Echoes.v1.'+key,JSON.stringify(obj));return true}catch{return false}
+  // Only transient settings and automatic progress can fall back to memory.
+  // A failed manual write must never create a phantom slot or mask an old save.
+  if(!/^manual\d*$/.test(key))cache[key]=structuredClone(obj);
+  try{localStorage.setItem(storagePrefix+key,JSON.stringify(obj));return true}catch{return false}
 }
 const opts={music:56,fx:75,mute:false,motion:true,guides:true,dof:true,quality:true,...read('prefs')};
 const fresh=()=>({v:1,map:'quay',district:3,finds:[],x:746,y:694,dir:3,flip:false,stage:0,checked:false,pump:0,reserve:'',side:0,coins:24,tonic:2,upgrade:false,seals:[],relay:[],study:{},turns:0,elapsed:0});
 let s=fresh(), mode='load',land='overture', actions={}, back=null, selection=0, keys=new Set(), now=0, target=null;
 let toastTime, walkTime=0, walking=false, entering=0, locked=false;
-function saved(slot='auto'){
-  const a=read(slot);
+function saved(slot='auto'){return validRecord(read(slot))}
+function validRecord(a){
   if(a?.v===1&&Object.hasOwn(names,a.map)&&Number.isFinite(a.x)&&Number.isFinite(a.y)&&a.stage>=0&&a.stage<=8&&Array.isArray(a.relay)&&Array.isArray(a.seals))return a;
 }
 function save(slot='auto'){
   const ok=put(slot,{...s,stamp:Date.now()});
-  if(!ok)toast('浏览器禁用了本地存储，本次进度仅在页面内保留');
+  if(!ok)toast(slot==='auto'?'自动存档未写入，请检查浏览器存储权限和可用空间':'保存失败，原档位未更改。请检查浏览器存储权限和可用空间。');
   return ok;
 }
 function resume(slot){
@@ -31,6 +33,7 @@ function resume(slot){
   if(rec.stage===8&&rec.checked===undefined)s.checked=true;
   delete s.trialCourses;
   s.study=validStudy(s);
+  restoreIsland(s);
   if(!rec.district)Object.assign(s,HD.screen(...({quay:[-.6,3.35],lab:[-2,1],pass:[-8.5,3.5],vault:[-7.2,.47],spire:[0,4]})[s.map]));
   toMap(true);toast('已读档 · '+names[s.map]);
 }
@@ -114,7 +117,7 @@ function show(m,html,cmds={},cancel=null,idx=0){
   if(m!==mode)$('toast').classList.remove('on');
   const wasTalk=mode==='talk';
   $('game').classList.toggle('still',!opts.motion);
-  ui.classList.toggle('adjusting',mode===m&&['settings','layout','experiment','receiver','retest','instrument','techniques','report','study'].includes(m));
+  ui.classList.toggle('adjusting',mode===m&&['settings','layout','experiment','receiver','retest','instrument','techniques','report','study','echoes','saveMenu','loadMenu','island','storm','planning'].includes(m));
   delete ui.dataset.scope;
   mode=m;actions=cmds;back=cancel;ui.innerHTML=html;
   if(opts.motion&&wasTalk&&m==='map')ui.animate([{opacity:0},{opacity:1}],{duration:310,easing:'ease-out'});
@@ -143,23 +146,16 @@ const crest=`<svg class="crest" viewBox="0 0 468 100" aria-hidden="true" fill="n
   <g transform="translate(234 50)">${compass}</g></svg>`;
 function title(){
   drillStudy={};
-  land='overture';fade();sound.set('tide');const rec=saved();
+  land='overture';fade();sound.set('tide');const rec=saved(),canLoad=!!rec||hasManualSave();
   show('title',`<div class="titleShade"></div><section class="title">
     ${crest}<h1>硅海回声</h1><div class="english">ECHOES OF SILICON</div>
-    <div class="chapter"><i></i>序 章　·　雾 中 归 航<i></i></div>
-    <nav>${btn('new','<span>开始旅程</span>')}${btn('load','<span>继续旅程</span>','',!rec&&!saved('manual'))}${btn('settings','<span>游戏设置</span>')}${btn('drills','<span>战斗演练</span>')}</nav>
-    </section><aside class="tips">${keycap('↑')} ${keycap('↓')} 选择　 ${keycap('Enter')} 确认</aside><small class="version">HD-2D　/　4.5.0</small>`,
-    {new:()=>rec?confirmBox('开始新的旅程','新旅程将覆盖自动存档，手动存档会保留。',startGame,title):startGame(),load:()=>loadMenu(title),settings:()=>settings(title),drills:openDrills},null,rec?1:0);
+    <div class="chapter"><i></i>${rec?.receiver?'归 潮 二 号　·　'+islandTitle(rec.receiver):'序 章　·　雾 中 归 航'}<i></i></div>
+    <nav>${btn('new','<span>开始旅程</span>')}${btn('load','<span>继续旅程</span>','',!canLoad)}${btn('settings','<span>游戏设置</span>')}${btn('drills','<span>战斗演练</span>')}</nav>
+    </section><aside class="tips">${keycap('↑')} ${keycap('↓')} 选择　 ${keycap('Enter')} 确认</aside><small class="version">HD-2D　/　5.1.0</small>`,
+    {new:()=>rec?confirmBox('开始新的旅程','新旅程将覆盖自动存档，手动存档会保留。',startGame,title):startGame(),load:()=>loadMenu(title),settings:()=>settings(title),drills:openDrills},null,canLoad?1:0);
 }
 function confirmBox(label,text,yes,no){
   show('question',frame(label,`<p>${text}</p><div class="row">${btn('no','取消')}${btn('yes','确认')}</div>`,'compact'),{yes,no},no);
-}
-function loadMenu(done){
-  let slots=['auto','manual'].map((slot,i)=>{
-    const a=saved(slot);
-    return btn(slot,`<span>${i?'手动存档':'自动存档'}</span><b>${a?names[a.map]+'　'+clock(a.elapsed):'空白'}</b><small>${a?new Date(a.stamp).toLocaleString('zh-CN',{hour12:false}):'—'}</small>`,'slot',!a)
-  });
-  show('loadMenu',frame('读取旅程',slots.join('')+btn('back','返回','wide')),{auto:()=>resume('auto'),manual:()=>resume('manual'),back:done},done);
 }
 function settings(done,idx=0){
   const items=[['music','音乐音量'],['fx','音效音量'],['motion','镜头运动与闪光'],['guides','场景指引'],['dof','镜头景深'],['quality','高精度光影']];

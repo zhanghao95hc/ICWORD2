@@ -6,7 +6,7 @@ function recordEvent(actor,move,lines,hostile=false){
 }
 function beginAction(skill,partner){
   const actor=specialists[currentUnit().id].name+(partner?' × '+specialists[partner.id].name:'');
-  return {actor,move:skill.name||({guard:'防护',heal:'修复液'})[skill.tech],
+  return {actor,actorIndex:b.active,move:skill.name||({guard:'防护',heal:'修复液'})[skill.tech],
     hits:b.foes.map(()=>[]),foes:b.foes.map(f=>({...f})),members:b.members.map(m=>({...m})),
     tonic:b.tonic,wall:b.wall}
 }
@@ -16,6 +16,7 @@ function finishAction(entry){
     const old=entry.foes[i],hits=entry.hits[i],effects=[];
     if(hits.length){
       effects.push('−'+(old.life-f.life)+' 耐久'+(hits.length>1?'（'+hits.join(' + ')+'）':''));
+      if(old.mark&&old.mark!==entry.members[entry.actorIndex].id)effects.push('消耗标定');
       if(old.shield!==f.shield)effects.push('盾 '+old.shield+' → '+f.shield);
       if(!old.stun&&f.stun)effects.push('破盾');
       if(!f.life)effects.push('击退');

@@ -1,0 +1,94 @@
+/* Field techniques fit into the existing two-row deck. */
+.fieldLesson{font:19px var(--serif);background:linear-gradient(90deg,transparent,#0a1b2b88,transparent);color:#bdd0cd;padding:8px 0;border-block:1px solid #a3c2bb36;margin:0 0 10px}
+.fieldLesson.known b{color:var(--tone)}
+.fieldLesson .ic{width:17px;height:17px;margin-right:5px}
+.roster .fieldLesson small{display:block;font:17px/1.6 var(--body);color:#ddd9bc}
+.crewPanel .roster p{min-height:86px}
+.crewPanel .roster article{padding-inline:15px}
+.crewPanel .memberPhoto{margin-inline:-15px}
+.crewPanel .roster p{height:116px}
+.crewPanel .roster article:nth-child(2) p{font-size:18px}
+.panel.techniques .detailBody nav button{height:45px}
+.analysisPanel .counterList{font-size:17px;column-gap:12px}
+.analysisPanel .counterRow{height:78px}
+.commands .learnedSkill:not(.sel){background:linear-gradient(108deg,#164a4caa,transparent 85%);border-color:#9ae8da7d}
+.commands .learnedSkill .ic{filter:drop-shadow(0 0 4px #83fff284)}
+/* Signal lanterns and dialogue plates use the speaker's enamel colour. */
+.receiverPlate{position:absolute;left:28px;bottom:47px;width:422px;filter:drop-shadow(8px 14px 14px #020e19bb);color:var(--voice)}
+.lamp{fill:currentColor;filter:drop-shadow(0 0 5px currentColor)}
+#game:not(.still) .lamp{animation:lantern 2s ease-in-out infinite alternate}
+@keyframes lantern{to{filter:drop-shadow(0 0 14px currentColor) brightness(1.55)}}
+.dialogPlace{position:absolute;top:40px;left:50px;font:23px var(--serif);letter-spacing:3px;color:#fff0c4;text-shadow:0 2px 5px #051d26;display:flex;gap:19px;align-items:center;padding:13px 75px 13px 24px;background:linear-gradient(90deg,#081720dc,#0b2631c9 70%,transparent)}
+.dialogPlace:after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,var(--voice),#f7dda680,transparent)}
+.dialogPlace .ic{color:var(--voice);width:23px}
+.dialogPlace i{height:6px;width:6px;transform:rotate(45deg);background:var(--voice)}
+#game[data-mode=talk] .speaker .ic{fill:var(--voice)}
+#game[data-mode=talk] .speaker small{color:var(--voice)}
+#game[data-mode=talk] .speaker:after{background:linear-gradient(90deg,transparent,var(--voice));height:18px;width:218px;top:14px;transform:none;mask:linear-gradient(#000,#000) right center/74px 12px no-repeat,linear-gradient(#000,#000) 106px center/23px 12px no-repeat,linear-gradient(#000,#000) 69px center/23px 12px no-repeat,linear-gradient(#000,#000) 32px center/23px 12px no-repeat}
+#game[data-mode=talk] .textbox{box-shadow:0 10px 38px #03161f80,inset 0 0 38px #04152399;padding-bottom:62px}
+#game[data-mode=talk] .line{line-height:1.64;text-wrap:pretty}
+.next{display:flex;align-items:center;gap:13px;font-size:19px;bottom:20px}
+.next button{color:#d6ddd2;font:18px var(--body);padding:5px 10px}
+.next button:hover{background:#437a816b;color:white}
+.lineBeads{display:flex;gap:10px;padding:0 15px;align-items:center}
+.lineBeads i{width:8px;height:8px;border:1px solid #dde5df99;transform:rotate(45deg)}
+.lineBeads .past{background:#a58a5a;border-color:#f9d080}
+.lineBeads .active{background:var(--voice);box-shadow:0 0 7px var(--voice);width:11px;height:11px;border-color:#fffbdd}
+.panel.switchboard{width:1060px;padding:37px 57px 29px;text-align:center}
+.switchboard header{margin:0 0 15px}
+.switchboard>p{margin:0 0 24px;color:#ebebd8;text-align:center}
+.branches{display:grid;grid-template-columns:1fr 1fr;gap:25px}
+.panel .branches .branchTile{display:grid;grid-template-rows:210px auto 1fr auto;text-align:left;padding:0 30px 24px;gap:15px;overflow:hidden;isolation:isolate}
+.branches svg:not(.ic){height:210px;width:calc(100% + 60px);margin:0 -30px;background:radial-gradient(ellipse at center 95%,#418f94,#133849 53%,#071927 98%);border-bottom:2px solid #b99861;color:#7fffea}
+.branches .branchTile:first-child svg:not(.ic){background:radial-gradient(ellipse at 50% 80%,#d29658,#3c4c59 48%,#101929);color:#ffd579}
+.branches strong{font:34px var(--serif);letter-spacing:5px}
+.branches span{font:22px/1.55 var(--body);text-wrap:pretty}
+.branches b{font:20px var(--body);border-top:1px solid #8b856970;padding-top:16px}
+.branches b .ic{margin-right:8px}
+.branches .branchTile:not(.sel) b{color:#8cf9de}
+.panel.switchboard .later{font-size:21px;margin-top:23px;padding:10px 36px}
+.trialLamps{margin:11px 0 0;min-height:60px;gap:15px}
+.trialLamps>div{flex:1;display:flex;align-items:baseline;justify-content:space-between;padding:12px 13px;font:21px var(--body);font-variant-numeric:tabular-nums;color:#ead5ab;background:#091a28ad;border:1px solid #61838377}
+.trialLamps .met{color:#87f6da;border-color:#5aa996a8;background:#15484680}
+.trialLamps .miss{color:#ffc099;border-color:#ed966aa8;background:#7330235c}
+.trialLamps small{font:18px var(--body)}
+.panel p.unlockNote{color:#8ef1d1;font-size:21px}
+.epilogue{padding-top:130px}
+.epilogue p{text-wrap:pretty}
+/* The ship's log is read-only. Make the current recording and the
+   keyboard cursor distinguishable when one of the playback keys is active. */
+.panel.logPanel{width:1220px;padding:32px 49px 29px}
+.panel.logPanel header{margin-bottom:23px}
+.logBook{display:grid;grid-template-columns:304px 1fr;text-align:left;gap:32px}
+.logBook nav{display:flex;flex-direction:column;gap:8px}
+.panel .logBook nav button{height:86px;display:flex;align-items:center;gap:20px;padding:9px 20px;font:25px var(--serif);letter-spacing:2px;text-align:left}
+.logBook nav button.chosen:not(.sel){border-left:4px solid var(--tone);background:#25666485}
+.logBook nav i{font:26px Georgia;color:var(--gold)}
+.logBook small{display:block;font:18px var(--body);color:#91ddce;margin-bottom:4px}
+.logBook article{display:flex;flex-direction:column;border-left:1px solid var(--line);padding-left:32px}
+.inscription{display:flex;height:164px;align-items:center;color:var(--tone);border-block:1px solid #d1b67c55;background:radial-gradient(ellipse at 20% 80%,#2d5d62,#091729 78%)}
+.inscription svg{height:100%;margin:0 13px}
+.inscription h3{font:38px var(--serif);letter-spacing:4px;color:#ffdf9c;margin:10px 0 0}
+.panel .logBook p{font:24px/1.62 var(--serif);margin:17px 0 14px;text-wrap:pretty}
+.observation{display:flex;gap:12px;align-items:baseline;color:#aecfcc;font-size:20px;line-height:1.55}
+.observation .ic{flex:none;width:22px;position:relative;top:4px}
+.lessonLine{color:var(--tone);font:19px/1.5 var(--body);border-top:1px solid #96b3a540;padding-top:12px;margin-top:11px}
+.chime{margin-top:auto}
+.chime .cadence{min-height:56px;font-size:19px;justify-content:space-between;padding:0 14px}
+.chime .cadence b{text-align:right;min-width:97px}
+.chime .cadence span{white-space:nowrap;min-width:200px}
+.chime .cadence i{flex-shrink:0}
+.chime[data-hz="1000"] .cadence i{background:#e39a60}
+.logBook .row{margin:0}
+.panel .logBook .row button{font:21px var(--body);height:57px}
+.logBook .row .ic{margin-right:8px}
+.logFoot{display:flex;align-items:center;gap:12px;font-size:19px;color:#e1c384;margin-top:20px}
+.panel .logFoot button{font:20px var(--body);padding:10px 28px;margin-left:auto}
+.journal nav button{height:54px;min-height:54px}
+.foeCard .tagged:after{content:attr(data-mark);position:absolute;right:8px;top:-16px;padding:1px 8px;font:15px/18px var(--body);color:#102839;background:#a2f8e0;text-shadow:none;clip-path:polygon(6px 0,100% 0,100% 100%,0 100%,0 6px)}
+#game:not(.still) .receiverPlate .lamp{animation:beaconCall 1.65s linear both}
+@keyframes beaconCall{
+  0%,10%,14%,24%,28%,38%,53%,91%,100%{filter:drop-shadow(0 0 4px currentColor)}
+  3%,8%,17%,22%,32%,36%,56%,87%{filter:drop-shadow(0 0 13px currentColor) brightness(1.65)}
+}
+.logBook .row button[aria-pressed=true]:not(.sel){box-shadow:inset 0 -2px var(--tone)}

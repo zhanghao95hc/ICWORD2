@@ -35,8 +35,7 @@ function validStudy(state){
 }
 function elective(id){return studiedCourse(id)?.skill}
 function attackSkills(id){
-  const guest=elective(id);
-  return [...specialists[id].moves,waves[id],...(guest?[guest]:[])]
+  return [...specialists[id].moves,waves[id],learnedMove(id),elective(id)].filter(Boolean)
 }
 function canUseSkill(id,skill){
   if(skill===specialists[id].signature||attackSkills(id).includes(skill))return true;

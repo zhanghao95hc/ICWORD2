@@ -67,7 +67,7 @@ fs.mkdirSync(dir,{recursive:true});
     assert.equal(await p.locator('.traveler img').count(),3);
     await check('journal');
     await control('crew').click();await check('crew');
-    await key('Escape');await control('save').click();await control('load').click();await check('save');
+    await key('Escape');await control('save').click();await check('slot-picker');await control('manual').click();await control('load').click();await check('save');
     await p.setViewportSize({width:1280,height:720});
     for(let stage=0;stage<=8;stage++){
       await p.evaluate(n=>{s={...fresh(),stage:n,upgrade:true,seals:['a','b','c','d'],side:3,coins:166};toMap();journal()},stage);
