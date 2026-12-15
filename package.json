@@ -1,11 +1,12 @@
 {
   "name": "icword2",
-  "version": "4.3.0",
+  "version": "4.4.0",
   "description": "硅海回声 · 雾中归航",
   "scripts": {
     "start": "node tools/serve.cjs",
     "build": "node tools/build.cjs",
     "art": "node tools/pack.cjs && node tools/textures.cjs && node tools/residents.cjs && node tools/companions.cjs && node tools/hero.cjs && node tools/combat.cjs && node tools/silicon-art.cjs",
+    "test:mana": "node tools/mana.cjs",
     "test:skills": "node tools/disciplines.cjs",
     "test:study": "node tools/study.cjs",
     "test:art": "node tools/art-review.cjs",

@@ -262,7 +262,8 @@ function journal(idx=0){
 function helpMenu(){
   show('help',frame('操作说明',`<p>方向键或 WASD 移动，按住 Shift 奔跑。也能点击地面行走，点击人物、装置或标记会自动靠近并互动。</p>
   <p>按 E、空格或 Enter 确认。用方向键选指令，Esc 返回。Tab 查看地图，G 查看电气图，J 打开手记，M 切换声音，F 切换全屏。</p>
-  <p>金色菱形指向当前目标。每次推进故事都会自动保存。战斗中按 V 看伤害明细，R 分析故障，命中任一弱点即可削盾。点头像或按 1 至 3 选择待命队员。探索时用同样的按键更换领队，详见「同行队员」。</p>`+btn('ok','返回手记','wide')),{ok:()=>journal(4)},()=>journal(4));
+  <p>金色菱形指向当前目标。每次推进故事都会自动保存。点头像或按 1 至 3 切换领队或待命队员。战斗中按 R 分析故障，命中弱点即可削盾。按 V 查看伤害和消耗。</p>
+  <p>每战法力全满。普攻回 ${manaGain.attack} MP，防护回 ${manaGain.guard} MP。联携由双方各自支付。选目标时按 Esc 重选，不消耗法力。</p>`+btn('ok','返回手记','wide')),{ok:()=>journal(4)},()=>journal(4));
 }
 function finale(){
   show('choice',frame('灯火归处',`<p>归潮号已经靠岸。雾里还有七艘船，怎么给它们领路？</p>`+btn('open','公开芯片图纸，让每座小岛都点起灯','wide')+btn('sail','带上样片，和辛岚一起出海领航','wide')+btn('wait','再逛逛，稍后决定','wide')),{open:()=>ending(true),sail:()=>ending(false),wait:()=>toMap()},()=>toMap());

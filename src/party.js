@@ -1,40 +1,40 @@
 "use strict";
 // A squad member has three boostable moves, a specialist attack, a wave and a signature.
 const specialists={
-  lu:{name:'陆汐',face:'luFace',job:'混合信号设计',mastery:['analog','custom'],color:'#77f7ec',
+  lu:{maxMp:24,name:'陆汐',face:'luFace',job:'混合信号设计',mastery:['analog','custom'],color:'#77f7ec',
     moves:[
       {tech:'bridge',name:'差分消噪',field:'analog',power:15,desc:'单体'},
       {tech:'sar',name:'逐次逼近',field:'custom',power:12,desc:'标定'},
       {tech:'latch',name:'动态锁存',field:'custom',power:13,desc:'克制减攻'},
-      {tech:'zero',name:'斩波校零',field:'analog',power:16,cost:1,pierce:2,desc:'救急'},
+      {tech:'zero',mp:5,name:'斩波校零',field:'analog',power:16,cost:1,pierce:2,desc:'救急'},
     ],
-    signature:{cost:2,tech:'sync',name:'双相采样',field:'custom',desc:'必削 2 · 自护 · 耗 2',universal:true,power:15,hits:2},
+    signature:{cost:2,tech:'sync',mp:10,name:'双相采样',field:'custom',desc:'削盾并自护',universal:true,power:15,hits:2},
     note:'在模拟前端和晶体管级数字电路之间工作。用逐次逼近逻辑标定目标，队友首击追加 8 点。动态锁存克制时敌攻 −9，斩波校零救急 14 点。'},
-  captain:{name:'辛岚',face:'captainFace',job:'模拟电源设计',mastery:['power'],color:'#8ef3ac',
+  captain:{maxMp:28,name:'辛岚',face:'captainFace',job:'模拟电源设计',mastery:['power'],color:'#8ef3ac',
     moves:[
       {tech:'pump',name:'电荷泵',field:'power',power:11,desc:'救急 +8'},
       {tech:'switch',name:'开关稳压',field:'power',power:11,desc:'馈能 1'},
       {tech:'limit',name:'折返限流',field:'power',power:13,desc:'克制护援'},
-      {tech:'compensate',name:'环路补偿',field:'power',power:17,cost:1,pierce:2,desc:'自护'},
+      {tech:'compensate',mp:6,name:'环路补偿',field:'power',power:17,cost:1,pierce:2,desc:'自护'},
     ],
-    signature:{cost:2,tech:'supply',name:'稳压母线',field:'power',desc:'群疗减伤 · 耗 2'},
+    signature:{cost:2,tech:'supply',mp:12,name:'稳压母线',field:'power',desc:'群疗减伤'},
     note:'专攻模拟电路中的电源分支。电荷泵救急 8 点，开关稳压为队友补充增幅。折返限流克制时保护耐久比例最低的队员，环路补偿为自己提供防护。'},
-  qi:{name:'祁砚',face:'qiFace',job:'数字电路设计',mastery:['rtl','backend'],color:'#ffd784',
+  qi:{maxMp:22,name:'祁砚',face:'qiFace',job:'数字电路设计',mastery:['rtl','backend'],color:'#ffd784',
     moves:[
       {tech:'handshake',name:'握手同步',field:'rtl',power:12,desc:'敌攻 −6'},
       {tech:'edge',name:'时序收敛',field:'backend',power:16,desc:'强攻'},
       {tech:'fsm',name:'状态重编码',field:'rtl',power:14,desc:'克制 +5'},
-      {tech:'route',name:'屏蔽布线',field:'backend',power:18,cost:1,pierce:2,desc:'护援'},
+      {tech:'route',mp:5,name:'屏蔽布线',field:'backend',power:18,cost:1,pierce:2,desc:'护援'},
     ],
-    signature:{cost:2,tech:'gate',name:'时钟门控',field:'rtl',desc:'停钟单体 · 耗 2'},
+    signature:{cost:2,tech:'gate',mp:9,name:'时钟门控',field:'rtl',desc:'停钟单体'},
     note:'前端设计状态机和跨域握手，后端负责时序与布线。状态重编码克制时每击追加 5 点。屏蔽布线克制时保护耐久比例最低的队员。'}
 };
 const waves={
-  lu:{name:'频谱扫描',tech:'spectrum',all:true,field:'analog',power:14,cost:1,desc:'标定'},
-  captain:{name:'浪涌钳位',tech:'clamp',all:true,field:'power',power:12,cost:1,desc:'减攻'},
-  qi:{name:'时钟扇出',tech:'fanout',all:true,field:'backend',power:14,cost:1,pierce:2,desc:'削盾 2'}
+  lu:{name:'频谱扫描',tech:'spectrum',mp:8,all:true,field:'analog',power:14,cost:1,desc:'标定'},
+  captain:{name:'浪涌钳位',tech:'clamp',mp:8,all:true,field:'power',power:12,cost:1,desc:'减攻'},
+  qi:{name:'时钟扇出',tech:'fanout',mp:7,all:true,field:'backend',power:14,cost:1,pierce:2,desc:'削盾 2'}
 };
-// Zero-cost single-target moves share the boost control. Fixed-cost techniques
+// Zero fixed BP cost single-target moves share the boost control. Fixed-cost techniques
 // and electives use the same grouping in the deck and the fault report.
 const canSwitchUnit=()=>!b.aim&&(!b.choosing||['attack','skills'].includes(b.choosing));
 const commandGroup=skill=>skill.ids?'link':skill.cost?'skills':'attack';
@@ -44,17 +44,29 @@ function preselectTechnique(tech){
   battleMenu(card.id)
 }
 const pairs=[
-  {ids:['lu','captain'],name:'斩波稳零',tech:'chop',all:true,universal:true,cost:1,power:15,hits:2,desc:'全体两击 · 全队恢复 14'},
-  {ids:['lu','qi'],name:'交织采样',tech:'interleave',universal:true,cost:1,power:18,hits:4,desc:'单体四击 · 必削盾'},
-  {ids:['captain','qi'],name:'多相降压',tech:'buck',all:true,universal:true,cost:1,power:26,pierce:2,desc:'全体削盾 2 · 全队减伤 50%'}
+  {ids:['lu','captain'],name:'斩波稳零',tech:'chop',mp:7,all:true,universal:true,cost:1,power:15,hits:2,desc:'全体两击 · 全队恢复 14'},
+  {ids:['lu','qi'],name:'交织采样',tech:'interleave',mp:6,universal:true,cost:1,power:18,hits:4,desc:'单体四击 · 必削盾'},
+  {ids:['captain','qi'],name:'多相降压',tech:'buck',mp:7,all:true,universal:true,cost:1,power:26,pierce:2,desc:'全体削盾 2 · 全队减伤 50%'}
 ];
 function partnerFor(link){
   const who=currentUnit().id;
   return link.ids.includes(who)&&b.members.find(m=>m.id!==who&&link.ids.includes(m.id))
 }
+// One transaction per confirmed action, even with multiple hits or targets.
+const manaGain={attack:3,guard:8};
+function manaPlan(skill,actor=currentUnit(),partner=skill.ids&&partnerFor(skill)){
+  const cost=skill.mp||0;
+  const gain=skill.tech==='guard'?manaGain.guard:skill.field&&!cost?manaGain.attack:0;
+  const rows=(partner?[actor,partner]:[actor]).map(m=>({
+    id:m.id,before:m.mp,after:Math.min(m.maxMp,m.mp+gain-cost)
+  }));
+  const short=rows.filter(r=>r.after<0);
+  const who=short.length===2?'双方':partner&&short.length?specialists[short[0].id].name:'';
+  return {cost,gain,rows,reason:short.length?who+'法力不足':''}
+}
 function canLink(link){
   const partner=link&&partnerFor(link),u=currentUnit();
-  return !!partner&&partner.hp>0&&!partner.used&&partner.bp>=1&&u.hp>0&&!u.used&&u.bp>=1&&!b.boost
+  return !!partner&&partner.hp>0&&!partner.used&&partner.bp>=1&&u.hp>0&&!u.used&&u.bp>=1&&!b.boost&&!manaPlan(link,u,partner).reason
 }
 function membersAt(stage){
   return ['lu',...(stage>=2?['captain']:[]),...(stage>=3?['qi']:[])]
@@ -77,7 +89,7 @@ function crewPanel(focus){
     if(unlocked)commands['learn-'+id]=()=>studyMenu(id);
     const badge=unlocked?(extra?'已研习 · '+extra.name:'跨专业研习　＋'):'栈桥战后开放研习';
     return `<article style="--tone:${spec.color}"><div class="memberPhoto" data-photo="${id}"></div>
-      <h3>${spec.name}</h3><small class="expertise" aria-label="本职专精">${spec.mastery.map(key=>fieldBadge(key,true)).join('')}</small><p>${spec.note}</p>
+      <h3>${spec.name} <small class="mpCapacity">MP ${spec.maxMp}</small></h3><small class="expertise" aria-label="本职专精">${spec.mastery.map(key=>fieldBadge(key,true)).join('')}</small><p>${spec.note}</p>
       ${btn('lead'+i,(s.leader||'lu')===id?'正在领队':'由'+spec.name+'领队','lead',id===(s.leader||'lu'))}
       ${btn('learn-'+id,icon('book')+' '+badge,'learn',!unlocked)}</article>`
   };
@@ -102,6 +114,22 @@ function previewCommand(button){
   const id=button?.dataset.preview||button?.dataset.id||'';
   updateBattlePreview(id,!!button?.dataset.preview)
 }
+function manaBar(m){
+  return `<span class="manaDelta"></span><div class="unitMana" data-mp="${m.mp}">${m.mp} / ${m.maxMp}</div>
+    <div class="manaTrack"><i style="width:${m.mp/m.maxMp*100}%"></i><span></span></div>`
+}
+function showManaChange(node,m,rows){
+  const row=rows?.find(r=>r.id===m.id);
+  if(!row||row.before===row.after){
+    delete node.dataset.mana;
+    return
+  }
+  const change=row.after-row.before;
+  node.dataset.mana=(change>0?'+':'−')+Math.abs(change);
+  node.querySelector('.manaDelta').textContent=node.dataset.mana;
+  node.style.setProperty('--changeStart',100*Math.min(row.before,row.after)/m.maxMp+'%');
+  node.style.setProperty('--changeWidth',100*Math.abs(change)/m.maxMp+'%')
+}
 function updateBattlePreview(id,preview=false){
   const card=b.cards.get(id);
   previewSkill(id,preview);
@@ -120,6 +148,7 @@ function updateBattlePreview(id,preview=false){
   });
   ui.querySelectorAll('.member').forEach((node,i)=>{
     const m=b.members[i];
+    showManaChange(node,m,card?.reason?null:card?.mana.rows);
     const amount=scope==='care'+i?healing.tonic:m===pump?healing[healTech]:
       m.hp&&(id==='supply'||id==='chop')?healing[id]:0;
     const gain=Math.min(m.max-m.hp,amount);
@@ -150,9 +179,9 @@ function battleMenu(preferred=''){
     const role=specialists[m.id],on=m===unit,flag=!m.hp?'倒下':m.used?m.guard?'防护':'已动':on?'行动':'待命';
     const expected=liveFoes().reduce((sum,f)=>sum+(threatened(f).includes(m)?intent(f,m):0),0);
     const bars=`<div class="unitLine"><i>${j+1}</i><b>${role.name}</b><em>${flag}</em></div>
-      <div class="unitHealth" data-hp="${m.hp}">${m.hp} / ${m.max}</div>${bar(m.hp,m.max,'')}
+      <div class="unitHealth" data-hp="${m.hp}">${m.hp} / ${m.max}</div>${bar(m.hp,m.max,'')}${manaBar(m)}
       <div class="points">${[0,1,2].map(i=>`<i class="gem ${on&&i<b.boost?'spending':i<m.bp?'lit':''}"></i>`).join('')}${expected?'<strong>受袭 −'+expected+'</strong>':''}</div>`;
-    return `<button class="member ${aim?.friendly&&selected.includes(j)?'recipient':''} ${on?'active':''} ${m.used?'spent':''} ${!m.hp?'down':''}" style="--tone:${role.color}" data-id="unit${j}" aria-label="${role.name} ${flag}" ${aim?'tabindex="-1"':''} ${!eligible&&(m.used||!m.hp||on||!switching)?'disabled':''}><div data-photo="${m.id}"></div>${bars}</button>`
+    return `<button class="member ${aim?.friendly&&selected.includes(j)?'recipient':''} ${on?'active':''} ${m.used?'spent':''} ${!m.hp?'down':''}" style="--tone:${role.color}" data-id="unit${j}" aria-label="${role.name} ${flag} 耐久 ${m.hp} / ${m.max} 法力 ${m.mp} / ${m.maxMp} 增幅 ${m.bp}" ${aim?'tabindex="-1"':''} ${!eligible&&(m.used||!m.hp||on||!switching)?'disabled':''}><div data-photo="${m.id}"></div>${bars}</button>`
   }).join('');
   const tiles=[];
   const add=(id,ic,name,desc,action,{off=false,preview='',style='',cls='',damage='',attr=''}={})=>{
@@ -175,11 +204,13 @@ function battleMenu(preferred=''){
       const off=id==='link'&&!first;
       add(id,ic,title,desc,()=>enter(id),{preview:first?.id||list[0]?.id,style,off,cls:'branch'})
     };
-    category('attack','wave','攻击','单体 · 可增幅连击','#79eee0');
+    category('attack','wave','攻击','普攻回 '+manaGain.attack+' MP · 可增幅','#79eee0');
     category('skills','chip','技能','专业技 · 群攻 · 绝技','#ffd28a');
     add('items','bottle','物品','修复液 × '+b.tonic,()=>enter('items'),{style:'#a5e9ae',cls:'branch',preview:'heal'});
-    category('link','duo','联携',!links.length?'缺少队友':links.some(c=>!c.reason)?'双人 · 各耗 1 增幅':'需双方待命且有增幅','#d7b6ff');
-    add('guard','shield','防护','减伤 80% · 蓄 2 增幅',()=>strike({tech:'guard'}));
+    const linkHint=links.some(c=>!c.reason)?'双人 · 各耗增幅与 MP':
+      links.find(c=>c.reason===c.mana.reason)?.reason||links[0]?.reason||'缺少队友';
+    category('link','duo','联携',linkHint,'#d7b6ff');
+    add('guard','shield','防护','减伤 80% · 回 '+manaGain.guard+' MP',()=>strike({tech:'guard'}));
     add('retreat','pennant','逃跑',b.drill?'结束本场演练':'撤离信号域',retreat,{style:'#ffb59e',cls:'branch'})
   }else{
     if(group==='items'){
@@ -190,13 +221,16 @@ function battleMenu(preferred=''){
         const {id,skill:m,reason,role}=card;
         const field=fields[m.field],partner=m.ids&&partnerFor(m);
         const effective=card.attack?.rows.some(r=>r.matched);
-        const desc=partner?m.desc:role==='绝技'?m.desc:
-          (role==='选修'?'选修 · ':'')+field.short+' · '+(m.all?'全体 · ':'')+m.desc+(m.cost?' · '+m.cost+' 点':'');
+        const description=partner||role==='绝技'?m.desc:
+          role==='选修'?'选修 · '+field.short:field.short+' · '+(m.all?'全体':m.desc);
+        const price=card.mana.cost;
+        const resource=price?`<em class="mpPrice">${partner?'各 ':''}${price} MP</em>`:'';
+        const desc=(reason||description+(m.cost?' · '+(partner?'各':'')+m.cost+' 增幅':''))+resource;
         const name=m.name+(partner?' · '+specialists[partner.id].name:'');
-        add(id,partner?'duo':m.all?'array':role==='绝技'?'chip':field.glyph,name,reason||desc,()=>beginAim(id),{
+        add(id,partner?'duo':m.all?'array':role==='绝技'?'chip':field.glyph,name,desc,()=>beginAim(id),{
           off:!!reason,style:field?.color,damage:damageLine(card),
           cls:(role==='选修'?'elective ':'')+(effective?'effective':''),
-          attr:`data-tech="${m.tech}"${field?' data-field="'+m.field+'"':''}`
+          attr:`${card.mana.reason?'data-short="true" ':''}data-tech="${m.tech}"${field?' data-field="'+m.field+'"':''}`
         })
       }
       if(group==='attack')add('boost','burst','增幅 ×'+(1+b.boost),!unit.bp?'增幅不足':b.boost===unit.bp?'再次点击归零':'增加一次攻击 · 耗 1 点',()=>{
@@ -222,7 +256,7 @@ function battleMenu(preferred=''){
     <div class="party">${roster}</div>
     <section class="battlePanel">${battleTabs()}<div class="forecastLine" role="tabpanel" aria-label="技能详情" aria-live="polite"></div></section>
     ${aim?'':`<div class="forecastBar" style="--tone:${spec.color}">
-      <strong>${icon('star')} ${spec.name}</strong><span>增幅 ${unit.bp} / 3</span><b>${path}</b>
+      <strong>${icon('star')} ${spec.name}</strong><span class="mpReadout"><i></i>法力 ${unit.mp} / ${unit.maxMp}</span><span>增幅 ${unit.bp} / 3</span><b>${path}</b>
       ${hints.length?'<small>'+hints.join('　')+'</small>':''}
       <button data-id="details" tabindex="-1">${icon('book')} 技能图鉴 ${keycap('V')}</button>
     </div>`}
@@ -277,6 +311,13 @@ function updateMeters(){
   for(const [i,node] of ui.querySelectorAll('.member').entries()){
     const m=b.members[i];node.querySelector('.unitHealth').textContent=m.hp+' / '+m.max;node.querySelector('.unitHealth').dataset.hp=m.hp;
     node.querySelector('.bar i').style.width=m.hp/m.max*100+'%';
+    showManaChange(node,m,b.anim?.clip.mana);
+    const mp=node.querySelector('.unitMana');
+    if(Number(mp.dataset.mp)!==m.mp){
+      mp.dataset.mp=m.mp;
+      mp.textContent=m.mp+' / '+m.maxMp;
+      node.querySelector('.manaTrack i').style.width=m.mp/m.maxMp*100+'%';
+    }
     node.classList.toggle('down',!m.hp);
     if(!liveFoes().some(f=>threatened(f).includes(m)))node.querySelector('.points strong')?.remove();
   }

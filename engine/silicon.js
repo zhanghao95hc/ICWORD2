@@ -434,6 +434,13 @@ function arenas({a,light,wire,tank,chrono,via,trace}){
         a.floor(x,-1.49,1.15,1.34,'bond',1,1,.012);
         a.cyl(X,.18,-5.7,.53,3.31,'indigo',.41,8);
         a.cyl(X,1.87,-5.7,.52,.32,brass,.53,8);
+        // Stepped ceramic feedthroughs, a crimp and the gold bond wire.
+        for(const j of [-1,1]){
+          a.hoop(X,1.86+j*.18,-5.7,.511,.034,porcelain,PI/2);
+          a.cyl(X,1.08+j*.19,-5.7,.504,.077,copper,.5,12)
+        }
+        a.cyl(X,2.065,-5.7,.34,.113,ink,.39,12);
+        a.cyl(X,2.12,-5.7,.26,.067,gold,.31,12);
         wire([x,.05,-1.73],[X,2.09,-5.7],1.76+i*.5,.066);
         light(X,2.09,-5.7,.43,.17,.43,(t,s,c)=>[foe(c)?.stun?mint:amber,.29+blink(t*4,i)*1.3])
       }
@@ -442,6 +449,11 @@ function arenas({a,light,wire,tank,chrono,via,trace}){
       for(let i=0;i<3;i++){
         const x=k*(2.26+i*.94);
         tank(x,-.56,-4.58,.44,2.64+i*.89,(t,s,c)=>foe(c)?.stun?9:foe(c)?.phase?6.7+1.8*cos(1.42*t+i*.8):4+4*cos(3*t+i*.73));
+        for(const j of [-1,1]){
+          a.cyl(x+j*.245,.77+i*.445,-4.19,.037,1.31+i*.5,copper,.036,6);
+          for(let n=0;n<5;n++)a.box(x+j*.219,(2.64+i*.89)*(.18+n*.157)-.56,-4.141,.108,.033,.077,gold)
+        }
+        a.cyl(x,2.11+i*.89,-4.58,.232,.083,porcelain,.193,10);
         wire([x,2.12+i*.89,-4.58],[k*1.16,3.5,-6],1.42+i*.51,.052)
       }
       for(let j=0;j<5;j++)via(k*(1.47+j*.97),0,-1.67,.68)
@@ -449,6 +461,12 @@ function arenas({a,light,wire,tank,chrono,via,trace}){
       const x=4.88*k;
       a.cyl(x,1.88,-5.24,.19,6,'indigo');
       chrono(x,3.8,-5,1.26,k>0?1.65:3.3);
+      for(let j=0;j<12;j++){
+        const angle=j*PI/6;
+        a.box(x+1.34*cos(angle),3.8+1.34*sin(angle),-4.94,.184,.087,.103,j%3?gold:porcelain,[0,0,angle])
+      }
+      a.cyl(x,3.8,-4.85,.16,.12,brass,.139,10,front);
+      light(x,3.8,-4.767,.147,.147,.058,()=>[mint,1.42],PI/4);
       wire([x,4.83,-5.22],[1.38*k,1.32,-5.28],2.88,.055);
       for(let i=0;i<9;i++){
         const X=k*(1.38+i*.39),y=1.33+i*.32;
@@ -462,10 +480,26 @@ function arenas({a,light,wire,tank,chrono,via,trace}){
         a.panel(x,h*.5,z+.283,.96,h-.23,'indigo');
         pinnacle(a,x,h*.5,z+.295,1.09,h);
         wire([x,h+.48,z],[k*.34,6.4,-9.66],3+i*.46,.047);
-        for(let j=0;j<5;j++)light(x,h*(.2+j*.15),z+.31,.54,.19,.05,(t,s,c)=>{
-          const b=foe(c);
-          return [b?.stun?mint:b?.phase===2?red:b?.phase===1?gold:blue,.17+(b?.phase===1&&j===2?.015:blink(t*3,b?.phase===2?i*1.51+k*1.18:i*.79+j*.4))*1.8]
-        })
+        // Paired gold rails and crystal inserts form each comparator ladder.
+        for(const side of [-1,1]){
+          a.box(x+side*.345,h*.5,z+.324,.034,h*.72,.062,gold);
+          for(const edge of [.14,.86])a.box(x+side*.345,h*edge,z+.363,.092,.092,.062,porcelain,[0,0,PI/4])
+        }
+        for(let j=0;j<5;j++){
+          const y=h*(.2+j*.15);
+          a.box(x,y,z+.324,.68,.255,.089,copper);
+          a.box(x,y,z+.376,.632,.214,.061,ink);
+          for(const side of [-1,1]){
+            a.box(x+side*.31,y,z+.416,.09,.09,.052,gold,[0,0,PI/4]);
+            a.box(x+side*.133,y,z+.427,.224,.154,.046,brass)
+          }
+          light(x,y,z+.467,.46,.113,.052,(t,s,c)=>{
+            const b=foe(c);
+            return [b?.stun?mint:b?.phase===2?red:b?.phase===1?gold:blue,.17+(b?.phase===1&&j===2?.015:blink(t*3,b?.phase===2?i*1.51+k*1.18:i*.79+j*.4))*1.8]
+          });
+          a.box(x,y,z+.51,.153,.153,.046,gold,[0,0,PI/4]);
+          light(x,y,z+.55,.103,.103,.046,(t,s,c)=>[foe(c)?.stun?mint:porcelain,.48+blink(t*3,i*.79+j*.4)],PI/4)
+        }
       }
       for(let i=0;i<6;i++){
         const r=i*.41+.6;

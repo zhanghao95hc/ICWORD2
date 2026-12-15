@@ -28,7 +28,9 @@ function skillCards(){
     }
     if(tech==='sync'&&!present().some(m=>m.id==='qi'))reason='需要祁砚在场';
     if(tech==='gate'&&!liveFoes().some(f=>!f.stun))reason='敌方均已破盾';
-    cards.set(id,{id,skill,reason,cost,attack:skill.power?forecastAttack(skill):null,
+    const mana=manaPlan(skill);
+    reason||=mana.reason;
+    cards.set(id,{id,skill,reason,cost,mana,attack:skill.power?forecastAttack(skill):null,
       role:skill.ids?'联携':skill===guest?'选修':skill===spec.signature?'绝技':skill.field?'本职':'指令'})
   };
   spec.moves.forEach((m,i)=>add(['a','d'][i]||m.tech,m));
@@ -102,7 +104,7 @@ function sideNote(card){
   if(['route','limit'].includes(tech)&&a.rows.some(r=>r.matched))lines.push('护援 80%');
   if(tech==='chop'){
     const total=present().reduce((sum,m)=>sum+Math.min(m.max-m.hp,healing.chop),0);
-    lines.push('全队合计恢复 '+total)
+    lines.push('群疗共 '+total)
   }else if(healing[tech]){
     const low=lowestHealth(),gain=Math.min(low.max-low.hp,healing[tech]);
     lines.push(gain?specialists[low.id].name+' 恢复 '+gain:'全员满耐久')
@@ -111,6 +113,17 @@ function sideNote(card){
   if(tech==='buck')lines.push('减伤 50%');
   if(a.refund)lines.push('返能 +1');
   return lines.join(' · ')
+}
+function manaBalance(card){
+  if(!card||!(card.mana.cost||card.mana.gain))return '';
+  const {rows,reason}=card.mana;
+  if(reason){
+    const amounts=rows.filter(r=>r.after<0).map(r=>(rows.length>1?specialists[r.id].name:'')+'还差 '+(-r.after)+' MP');
+    return `<em class="mpBalance short">${amounts.join('　')}</em>`
+  }
+  const amount=rows.map(r=>(rows.length>1?specialists[r.id].name+' ':'')+
+    (r.before===r.after?'已满':r.before+' → '+r.after)).join('　');
+  return `<em class="mpBalance">MP ${amount}</em>`
 }
 function previewSkill(id,preview){
   const card=b.cards.get(id),unit=currentUnit();
@@ -128,10 +141,12 @@ function previewSkill(id,preview){
   const care=id.startsWith('care')&&b.members[Number(id.slice(4))];
   const names={boost:'增幅 ×'+(1+b.boost),cancel:'返回上级',retreat:'逃跑'};
   const name=care?'修复液 · '+specialists[care.id].name:skill?.name||names[id];
-  const cost=skill?.ids?'各耗 1 增幅':care||id==='heal'?'消耗 1 瓶':card?.cost?'消耗 '+card.cost+' 增幅':card?.attack?'零消耗':'';
+  const mana=card?.mana;
+  const bp=card?.cost?(skill.ids?'各 ':'')+card.cost+' 增幅':'';
+  const cost=care||id==='heal'?'消耗 1 瓶':[bp,mana?.cost?mana.cost+' MP':mana?.gain?'+'+mana.gain+' MP':''].filter(Boolean).join(' · ');
   const tag=field?field.name+(card.role==='选修'?' · 选修':card.role==='绝技'?' · 绝技':' ★'):skill?.ids?'双人联携':'';
   const heading=`<div class="skillHeading">${preview?'<em>预览</em>':''}<strong>${name}</strong><span style="color:${field?.color||'var(--aqua)'}">${tag}</span><small>${cost}</small></div>`;
-  const note=text=>`<div class="skillNote">${text}</div>`;
+  const note=text=>`<div class="skillNote">${text}${manaBalance(card)}</div>`;
   if(card?.attack){
     const {damage,hits}=card.attack;
     const r=rows[0],multi=skill.all;
@@ -158,6 +173,10 @@ function previewSkill(id,preview){
     retreat:b.drill?'结束演练，回到对手选择。演练不会影响旅程进度。':'撤离信号域，归还本场消耗的修复液。可再次挑战。',
     cancel:b.choosing==='attack'&&b.boost?'取消本次增幅，返回主指令。不消耗行动。':'返回上一级菜单，不消耗行动。'
   };
+  if(id==='cancel'&&b.choosing==='skills'&&!ui.querySelector('.skill[data-tech]:enabled')&&
+    [...b.cards.values()].some(c=>commandGroup(c.skill)==='skills'&&c.mana.reason)){
+    help.cancel='法力不足时，普通攻击回复 '+manaGain.attack+' MP，防护回复 '+manaGain.guard+' MP 并积攒 2 点增幅。按 Esc 返回主指令。'
+  }
   const hint=card?techniqueEffect(skill):help[id];
   const extra=id==='heal'?'库存 '+b.tonic+' 瓶':
     id==='guard'?'增幅 '+unit.bp+' → '+Math.min(3,unit.bp+2):id==='supply'?
@@ -183,6 +202,7 @@ function detailContent(card){
   const member=currentUnit(),spec=specialists[member.id];
   const field=skill.field?fields[skill.field].name:skill.ids?skill.ids.map(id=>specialists[id].name).join(' × '):spec.name;
   const budget=skill.ids?'双方各耗 1 增幅':skill.tech==='heal'?'消耗 1 瓶 · 剩 '+b.tonic+' 瓶':cost?'消耗 '+cost+' 增幅':'零增幅消耗';
+  const price=card.mana.cost?' · '+card.mana.cost+' MP':card.mana.gain?' · 恢复 '+card.mana.gain+' MP':'';
   let body='',summary='',rule='';
   if(attack){
     const {rows,hits,damage,shield,refund}=attack;
@@ -215,8 +235,8 @@ function detailContent(card){
       `<div><span>${specialists[m.id].name}</span><span>耐久 ${m.hp} → ${Math.min(m.max,m.hp+health)}</span><strong>+${Math.min(health,m.max-m.hp)}</strong></div>`:
       `<div><span>${m.name||spec.name}</span><span>${m===member?'增幅 '+m.bp+' → '+Math.min(3,m.bp+2):'本轮无法行动'}</span><strong>${m===member?'减伤 80%':'停钟'}</strong></div>`).join('')}</div>`
   }
-  return `<div class="detailName"><h3>${skill.name}</h3><span>${role}　·　${field}</span><strong>${budget}</strong></div>
-    <div class="detailCondition ${reason?'red':''}">${reason?'暂不可用　·　'+reason+'　／　以下为条件满足时的数值':attack?'按当前目标和装备计算，击退后停止计伤。':'按队伍当前状态计算。'}</div>
+  return `<div class="detailName"><h3>${skill.name}</h3><span>${role}　·　${field}</span><strong>${budget}${price}</strong></div>
+    <div class="detailCondition ${reason?'red':''}">${manaBalance(card)}${reason?'暂不可用　·　'+reason+'　／　以下为条件满足时的数值':attack?'按当前目标和装备计算，击退后停止计伤。':'按队伍当前状态计算。'}</div>
     ${summary?'<div class="damageStats">'+summary+'</div>':''}${body}
     <div class="damageNotes"><div>${techniqueEffect(skill)}</div><div>${rule}</div></div>`
 }

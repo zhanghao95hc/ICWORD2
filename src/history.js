@@ -31,6 +31,7 @@ function finishAction(entry){
     const old=entry.members[i],changes=[];
     if(m.hp>old.hp)changes.push((old.hp?'':'复苏 ')+'+'+(m.hp-old.hp)+' 耐久');
     if(m.guard&&!old.guard)changes.push('本轮减伤 80%');
+    if(m.mp!==old.mp)changes.push('MP '+old.mp+' → '+m.mp);
     if(m.bp!==old.bp)changes.push('增幅 '+old.bp+' → '+m.bp);
     if(changes.length)lines.push((m.hp===old.hp&&specialists[m.id].name===entry.actor?'':specialists[m.id].name+'　')+changes.join(' · '))
   });

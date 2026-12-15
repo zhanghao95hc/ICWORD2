@@ -1,0 +1,64 @@
+/* Keep both gauges clear of the face and preserve the original card footprint. */
+.member{padding:4px 9px 5px}
+.member .unitLine{height:22px}
+.member .unitLine b{font-size:21px}
+.member .unitLine em{font-size:14px;padding:1px 4px}
+.member [data-photo]{mask-image:linear-gradient(100deg,transparent 44%,#000 75%)}
+.member .unitHealth,.unitMana{
+  width:106px;height:19px;display:flex;align-items:center;gap:7px;
+  text-shadow:0 1px 3px #00111f;white-space:nowrap;font:16px/1 Georgia;letter-spacing:.4px
+}
+.member .unitHealth{margin:1px 0 0}
+.unitMana{color:#e0f3ff;position:relative}
+.unitHealth:before,.unitMana:before{font:bold 13px Georgia;letter-spacing:.5px;width:22px}
+.unitHealth:before{content:'HP';color:#a6f4ce}
+.unitMana:before{content:'MP';color:#94d7ff}
+.member .bar,.manaTrack{
+  position:relative;width:106px;height:5px;margin:1px 0;
+  background:#031320;box-shadow:0 0 0 1px #02111e,0 1px #ebc992a6
+}
+.member .bar i{background:linear-gradient(#ceffdf,#7be3af 45%,#269174)}
+.manaTrack i{display:block;height:100%;background:linear-gradient(#cffaff,#66bcff 40%,#377aec)}
+.manaTrack:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 1px),#041f415e calc(20% - 1px) 20%)}
+.member .points{height:20px;margin-top:3px}
+.member .gem{width:11px;height:11px}
+.member .points strong{font-size:14px;line-height:17px}
+.member:not([data-mana]) .manaDelta{display:none}
+.member[data-gain]:after,.member[data-mana] .manaDelta{
+  position:absolute;right:9px;top:28px;padding:1px 4px;border:1px solid #94ffdb65;
+  font:bold 16px/1 Georgia;text-align:center;min-width:31px;background:#052633f2
+}
+.member[data-mana] .manaDelta{
+  top:54px;color:#c8efff;background:#092750f0;border-color:#82c8ffad
+}
+#ui:not(.resolving) .member[data-mana] .manaTrack span{
+  position:absolute;left:var(--changeStart);width:var(--changeWidth);inset-block:0;
+  background:repeating-linear-gradient(125deg,#315389 0 3px,#e4faff 3px 5px);box-shadow:0 0 6px #84c8ff88
+}
+#ui:not(.resolving) .member[data-mana^="+"] .manaTrack span{background:repeating-linear-gradient(125deg,#2989af 0 3px,#a2fff1 3px 5px)}
+.member[data-mana^="+"] .manaDelta{color:#adffef}
+.unitMana[data-mp="0"]{color:#ffb499}
+#game:not(.still) #ui:not(.resolving) .member[data-mana] .manaTrack span{animation:mpPulse 1.3s ease-in-out infinite alternate}
+#game:not(.still) .manaTrack i{transition:width .27s ease-out}
+@keyframes mpPulse{to{filter:brightness(1.42)}}
+.mpReadout,.roster .mpCapacity,.mpBalance,.mpPrice{color:#a5deff;font-variant-numeric:tabular-nums}
+.mpReadout{display:flex;gap:8px;align-items:center}
+.mpReadout i{width:16px;height:23px;clip-path:polygon(50% 0,100% 44%,70% 85%,50% 100%,30% 85%,0 44%);background:conic-gradient(from 28deg,#caf8ff,#5ab8ff 18%,#2f60c2 20%,#64c5ff 41%,#e3fdff 43%,#559af7 68%,#dcffff 71%,#7bd9ff)}
+.forecastBar{gap:15px}
+.forecastBar:after{width:136px;background-position:right}
+.skillNote{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.skillHeading{gap:9px}
+.skillHeading small{font-size:16px}
+.mpBalance{margin-left:auto;white-space:nowrap;font-style:normal}
+.mpBalance.short,.skill[data-short] .mpPrice{color:#ffbea6}
+.detailCondition .mpBalance{float:right}
+.commands .skill:has(.mpPrice)>span{flex:1}
+.commands .skill small:has(.mpPrice){display:flex;align-items:baseline;gap:5px}
+.mpPrice{
+  font:600 16px/20px Georgia;letter-spacing:.1px;
+  border-left:1px solid #79caff5c;padding-left:7px;margin-left:auto
+}
+.commands .skill.sel .mpPrice{color:#134775;border-color:#24517355}
+.commands .skill[data-short]{opacity:.79}
+.commands .skill[data-short] small:not(.estimate){color:#ffbea6}
+.commands .skill[data-short] .ic{filter:grayscale(.7)}

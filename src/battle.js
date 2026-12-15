@@ -47,11 +47,12 @@ function fight(i,drill=false){
   const e=enemies[i];
   const members=membersAt(s.stage).map(id=>{
     const max=({lu:i?114:106,captain:122,qi:97})[id]+(s.seals.length===4?25:0);
-    return {id,max,hp:max,bp:1+Number(s.side===3)+Number(s.reserve==='signal'),guard:false,used:false}
+    const maxMp=specialists[id].maxMp;
+    return {id,max,hp:max,maxMp,mp:maxMp,bp:1+Number(s.side===3)+Number(s.reserve==='signal'),guard:false,used:false}
   });
   b={i,e,drill,members,active:0,foes:formation(i),target:0,rescue:s.reserve==='shore',boost:0,turn:1,tonic:s.tonic,
     wall:false,choosing:false,aim:null,anim:null,
-    history:[],hint:['先选「逐次逼近」，再选容甲蟹并确认。用「差分消噪」对付水母。金角标表示克制。','赤甲的关键路径太慢。用祁砚的状态重编码或时序收敛破盾。按 R 查看对策。',s.trim?'已载入校准表，强攻减伤 18。护盾重组后按 R 复查故障。':'龙的故障会随护盾重组改变。每三轮强攻全队，优先清理护卫。','压降交给辛岚，混叠交给陆汐。逆流鳐反击后会切换故障。'][i]};
+    history:[],hint:['用「逐次逼近」对付容甲蟹，「差分消噪」对付水母。普攻回复 3 MP，防护回复 8 MP。','赤甲的关键路径太慢。用祁砚的状态重编码或时序收敛破盾。按 R 查看对策。',s.trim?'已载入校准表，强攻减伤 18。护盾重组后按 R 复查故障。':'龙的故障会随护盾重组改变。每三轮强攻全队，优先清理护卫。','压降交给辛岚，混叠交给陆汐。逆流鳐反击后会切换故障。'][i]};
   if(drill)b.hint='先选招式，再用 Q / E 选敌，按 Enter 确认，Esc 重选。金角标表示克制。';
   land='arena';sound.set('duel');fade();battleMenu()
 }
@@ -97,6 +98,11 @@ function showContact(result,j,total){
     ui.append(wrap);setTimeout(()=>wrap.remove(),635)
   });
   sound.play(results.find(r=>r.fx==='break')?.fx||results[0].fx)
+}
+function actionClip(entry,kind,hits=1){
+  const clip=HD.choreography(kind,hits);
+  clip.mana=entry.mana;
+  return clip
 }
 async function perform(clip,title,onHit){
   clip.actor=currentUnit().id;
@@ -176,7 +182,7 @@ async function offense(skill,partner,cost,entry){
   const hits=attackCount(skill,cost);
   const digital=['rtl','backend','verify','custom'].includes(skill.field);
   const kind=link?'duet':sync?'sync':skill.all?'spread':digital?'digital':'analog';
-  const clip=HD.choreography(kind,hits);
+  const clip=actionClip(entry,kind,hits);
   Object.assign(clip,{tech,targets:targets.map(f=>f.id),partner:partner?.id||(sync?'qi':null)});
   const label=skill.name;
   const name=partner?spec.name+' × '+specialists[partner.id].name:spec.name;
@@ -246,17 +252,24 @@ async function strike(skill,care=b.active){
   if(!unit.hp||unit.used||cost>unit.bp||skill.cost&&b.boost)return;
   if(ability==='heal'&&(!b.tonic||b.members[care].hp>=b.members[care].max))return;
   if(skill.ids&&!canLink(skill)||ability==='sync'&&!present().some(m=>m.id==='qi')||ability==='gate'&&chosen().stun)return;
+  const mana=manaPlan(skill,unit,partner);
+  if(mana.reason)return;
   const entry=beginAction(skill,partner);
   locked=true;b.aim=null;b.choosing=false;previewCommand(null);
+  entry.mana=mana.rows.filter(r=>r.before!==r.after);
+  for(const row of entry.mana){
+    const member=row.id===who?unit:partner;
+    member.mp=row.after
+  }
   unit.bp-=cost;b.boost=0;
   if(partner){partner.bp--;partner.used=true}
   const title=spec.name+' · ';
   if(ability==='guard'){
     unit.guard=true;
-    await perform(HD.choreography('guard'),title+'防护',()=>({id:who,text:'防护',color:'cyan',fx:'tick'}))
+    await perform(actionClip(entry,'guard'),title+'防护',()=>({id:who,text:'防护',color:'cyan',fx:'tick'}))
   }else if(ability==='heal'||ability==='supply'){
     const supply=ability==='supply',targets=supply?present():[b.members[care]];
-    const clip=HD.choreography('heal');clip.tech=supply?'supply':'heal';clip.targets=targets.map(m=>m.id);
+    const clip=actionClip(entry,'heal');clip.tech=supply?'supply':'heal';clip.targets=targets.map(m=>m.id);
     await perform(clip,title+(supply?'稳压母线':'修复液'),()=>{
       if(supply)b.wall=true;else b.tonic--;
       return targets.map(m=>{
@@ -265,7 +278,7 @@ async function strike(skill,care=b.active){
       })
     })
   }else if(ability==='gate'){
-    const f=chosen(),clip=HD.choreography('guard');clip.tech='gate';clip.targets=[f.id];
+    const f=chosen(),clip=actionClip(entry,'guard');clip.tech='gate';clip.targets=[f.id];
     await perform(clip,title+'时钟门控',()=>{f.gated=true;return {id:f.id,text:'停钟',color:'gold',fx:'block'}});
   }else{
     await offense(skill,partner,cost,entry);
@@ -303,7 +316,7 @@ function drillEnd(won){
 function defeat(){
   if(b.drill)return drillEnd(false);
   sound.set('mist');
-  show('defeat',frame('信号中断',`<p>耐久耗尽了。强攻前防护，破盾后用满增幅。重试会恢复全部耐久和本场消耗的道具。</p><div class="row">${btn('retry','再次挑战')}${btn('back','返回探索')}</div>${historyButton()}`,'compact'),
+  show('defeat',frame('信号中断',`<p>耐久耗尽了。强攻前防护，破盾后用满增幅。重试会回满耐久和法力，返还本场消耗的道具。</p><div class="row">${btn('retry','再次挑战')}${btn('back','返回探索')}</div>${historyButton()}`,'compact'),
     {history:openBattleHistory,retry:()=>fight(b.i),back:()=>toMap(true)},()=>toMap(true));
 }
 function victory(){
@@ -324,6 +337,6 @@ function drawBattle(t,dt){
   b.arrival??=t;state.intro=t-b.arrival;
   const f=chosen();
   stage3D.paint('arena',s,[],t,dt,{...state,pic:b.e.pic,foes:b.foes,focusId:f.id,aimedIds:b.aim?b.aimedIds:[],source:clip?.source,fallen:clip?.fallen,
-    actor:currentUnit().id,partner:clip?.partner,units:b.members,targets:clip?.targets||[],tech:clip?.tech,wall:b.wall,boost:b.boost});
+    actor:currentUnit().id,partner:clip?.partner,units:b.members,targets:clip?.targets||[],tech:clip?.tech,mana:clip?.mana,wall:b.wall,boost:b.boost});
   if(mode==='battle'&&!locked)placeFoeButtons()
 }

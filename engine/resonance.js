@@ -223,6 +223,50 @@ export function resonance(a){
       }
     })
   }
+  // Segmented charge rail on the floor. Both players in a duet emit their
+  // own pulses. All positions follow the animated model in world space.
+  const azure=0x4ea5ff,ice=0xa6eaff;
+  function chargeRail(p,f,unit,change,c){
+    const origin=v(p.x,.119,p.z-.2);
+    const ratio=unit.mp/unit.maxMp;
+    if(change){
+      const inward=change.after>change.before;
+      const u=ease(f.u,0,f.contact+.15),pulse=sin(PI*u);
+      if(pulse<.01)return;
+      const speed=inward?1-u:u;
+      const radius=.61+.63*speed;
+      const tint=inward?0x59f8ec:azure;
+      glow(origin,tint,2.53,.48*pulse);
+      for(let j=0;j<8;j++){
+        const angle=TAU*j/8+.46*speed;
+        const pin=(r,h=0,d=0)=>v(origin.x+r*cos(angle+d),origin.y+h,origin.z+r*sin(angle+d));
+        const pathAt=t=>pin(radius-.31*t*(inward?-1:1),.025+(.08+.69*speed)*(1-.78*t),-.32*t);
+        ring(origin,radius,tint,.046,1.05*pulse,true,angle+.07,.64,11);
+        line(pin(.69),pin(1.18),ice,.029,.8*pulse,true);
+        for(const r of [.86,.94])line(pin(r,0,-.094),pin(r,0,.094),amber,.057,pulse,true);
+        path(8,pathAt,tint,t=>.04*(1-t)+.011,1.3*pulse);
+        const spark=pathAt(0);
+        star(spark,.081*(1+.49*pulse),j%2?ice:pearl,pulse);
+        if(j%2===0)glow(spark,tint,.56,.53*pulse)
+      }
+      return
+    }
+    // Gold bond pads mark quarter turns. The blue front arc echoes the HUD.
+    for(let i=0;i<4;i++){
+      const phi=PI*(i*.5+.25);
+      const at=r=>v(origin.x+r*cos(phi),origin.y,origin.z+r*sin(phi));
+      line(at(.77),at(.98),c,.034,.79,true);
+      ring(at(.97),.061,amber,.035,.96,true,phi,TAU,4)
+    }
+    const start=.21*PI,span=.58*PI;
+    ring(origin,1.01,azure,.09,.21,true,start,span,28);
+    if(ratio>0)ring(origin,1.01,azure,.065,1.04,true,start,ratio*span,28);
+    for(let i=0;i<=8;i++){
+      const phi=start+span*i/8;
+      const pt=r=>v(origin.x+r*cos(phi),origin.y,origin.z+r*sin(phi));
+      line(pt(.95),pt(i%4?1.04:1.11),i/8<=ratio?ice:azure,.024,.95,true)
+    }
+  }
   const labels={};
   function draw(f,t,yaw,eye){
     begin();
@@ -289,7 +333,11 @@ export function resonance(a){
     for(const unit of f.units){
       const p=byId[unit.id].center,active=unit.id===f.actor;
       if(unit.guard||f.wall)ward(p,speed,(unit.guard?.67:.27)*(m?1:.41));
-      if(f.kind!=='idle')continue;
+      if(f.kind!=='idle'){
+        const change=m&&f.mana?.find(r=>r.id===unit.id);
+        if(change)chargeRail(p,f,unit,change);
+        continue
+      }
       if(f.aimedIds?.includes(unit.id)){
         const center=v(p.x,.105,p.z-.21);
         ring(center,.97,mint,.06,1.25,true);
@@ -299,7 +347,8 @@ export function resonance(a){
       const q=v(p.x,.1,p.z-.21),c=({lu:aqua,qi:amber,captain:mint})[unit.id];
       for(let i=0;i<3;i++)ring(q,.84,c,.048,.77,true,i*TAU/3+speed*.76,1.86,22);
       ring(q,.75,c,.026,.62,true);
-      glow(q,c,2.18,.33);
+      glow(q,c,1.96,.24);
+      if(unit.maxMp)chargeRail(p,f,unit,null,c);
       for(let i=0;i<f.boost;i++){
         const phi=TAU*i/f.boost+speed*3;
         star(v(p.x+.85*cos(phi),.59+.27*sin(phi),p.z+.75*sin(phi)),.136,amber,1.39)

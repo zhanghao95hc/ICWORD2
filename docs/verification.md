@@ -1,5 +1,14 @@
 # 试玩版验证记录
 
+## 4.4.0 法力与蓄能
+
+2026-12-15 在 Windows Chrome 中使用 Playwright 验证。[技能消耗与余额](mana-4.4/skills.jpg)　·　[联携确认](mana-4.4/targets.jpg)　·　[法力不足](mana-4.4/shortfall.jpg)　·　[频谱扫描放电](mana-4.4/spectrum.jpg)　·　[防护回蓝](mana-4.4/guard.jpg)
+
+- `node tools/mana.cjs` 与 `node tools/mana.cjs http://127.0.0.1:5187/` 分别检查断网单文件和网页。按角色检查九招普攻、九招固定增幅技能、三种联携以及全部可选课程。可用边界、按 Esc 取消、联携一方余额不足、四击提前击退、复苏、战斗记录和再次演练均通过。
+- 专项测试直接设置临界余额。两张动作图在确认出手后、首次命中之前暂停浏览器时钟截取。频谱扫描从 14 降到 6 MP，防护从 14 回到 22 MP。测试同时核对了动作、法力变化值和界面标记。
+- `tools/study.cjs` 验证 16 种选修组合及旧档读取。`tools/forecast.cjs` 检查 384 个指令预览和 46 个图鉴面板。界面尺寸、战斗记录、四场选敌、技能克制、动作与镜头回归分别由 interface、history、targets、disciplines、combat-check、framing 脚本覆盖。
+- `node tools/check.cjs release/硅海回声.html` 从标题页操作到两个结局，覆盖支线、失败重试、撤离和存档。之后细化战场装饰、恢复提示和结算时的法力标记，再以 `--direct` 通过基础装备、无支线、关闭动态效果的路线。压缩包内的 HTML 和游玩说明已逐项核对散列。
+
 ## 4.3.0 建筑、角色与战斗美术
 
 2026-12-15 在 Windows Chrome 中使用 Playwright 验证。[潮汐港广场](art-4.3/plaza.jpg)　·　[鸣泉栈桥遭遇](art-4.3/bridge.jpg)　·　[灯塔战斗与指令栏](art-4.3/battle2.jpg)

@@ -8,12 +8,13 @@ const courseBook=[
   {teacher:'captain',tech:'pump',text:'抽送电荷，给耐久比例最低的队员恢复 8 点。'},
   {teacher:'qi',tech:'fsm',text:'重排状态转移，克制时每击追加 5 点伤害。'},
   {teacher:'qi',tech:'route',text:'克制时削盾 2 层，并保护耐久比例最低的队员。'},
-  {source:'塔藏手稿',skill:{tech:'assertion',name:'断言追踪',field:'verify',power:13,desc:'克制减攻'},text:'捕捉重复应答和跨域漏采，克制时敌人本轮攻击降低 9 点。'},
-  {source:'阵列图纸',skill:{tech:'centroid',name:'共心校正',field:'layout',power:18,cost:1,pierce:2,desc:'自护'},text:'克制时削盾 2 层。本轮自身减伤 80%。'}
+  {source:'塔藏手稿',skill:{tech:'assertion',mp:4,name:'断言追踪',field:'verify',power:13,desc:'克制减攻'},text:'捕捉重复应答和跨域漏采，克制时敌人本轮攻击降低 9 点。'},
+  {source:'阵列图纸',skill:{tech:'centroid',mp:6,name:'共心校正',field:'layout',power:18,cost:1,pierce:2,desc:'自护'},text:'克制时削盾 2 层。本轮自身减伤 80%。'}
 ].map(course=>{
   if(!course.teacher)return course;
   const teacher=specialists[course.teacher];
-  return {...course,source:teacher.name+'传授',skill:teacher.moves.find(m=>m.tech===course.tech)}
+  const taught=teacher.moves.find(m=>m.tech===course.tech);
+  return {...course,source:teacher.name+'传授',skill:{mp:4,...taught}}
 });
 function coursesFor(id){
   return courseBook.filter(({skill})=>!specialists[id].mastery.includes(skill.field))
@@ -76,7 +77,7 @@ function studyMenu(id,practice=false,idx=0){
       },()=>studyMenu(id,false,i))
     };
     const status=!available?'完成灯塔电容阵列后开放':on?(practice?'已试配 · 再点移除':'已习得'):course.source;
-    return btn(key,`<div>${fieldBadge(m.field,true)}<small>${m.cost?'耗 1 点增幅':'可增幅'}</small></div>
+    return btn(key,`<div>${fieldBadge(m.field,true)}<small>${m.cost?'1 增幅':'可增幅'} · ${m.mp} MP</small></div>
       <b>${m.name}</b><p>${course.text}</p><em>${status}</em>`,'course'+(on?' learned':''),!available||!!learned&&!practice)
   }).join('');
   const tabs=practice?`<div class="row trialTabs">${membersAt(studyStage).map((who,j)=>{

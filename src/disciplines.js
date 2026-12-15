@@ -73,15 +73,18 @@ function faultReport(){
     const rows=b.members.map((m,j)=>{
       const spec=specialists[m.id],id='use'+j;
       const counters=attackSkills(m.id).filter(move=>matchesFault(f,move));
-      const available=counters.filter(move=>!move.cost||move.cost<=m.bp&&!(m===currentUnit()&&b.boost));
-      const reason=!m.hp?'已倒下':m.used?'已行动':!counters.length?'无直接克制':!available.length?(m===currentUnit()&&b.boost?'先取消增幅':'增幅不足'):m===currentUnit()?'预选技能':'切换队员';
+      const ready=counters.filter(move=>!move.cost||move.cost<=m.bp&&!(m===currentUnit()&&b.boost));
+      const available=ready.filter(move=>!manaPlan(move,m).reason);
+      const reason=!m.hp?'已倒下':m.used?'已行动':!counters.length?'无直接克制':
+        !ready.length?(m===currentUnit()&&b.boost?'先取消增幅':'增幅不足'):
+        !available.length?'法力不足':m===currentUnit()?'预选技能':'切换队员';
       const disabled=!m.hp||m.used||!available.length;
       controls[id]=()=>{
         if(j!==b.active){b.active=j;b.boost=0}
         preselectTechnique(available[0].tech)
       };
       return btn(id,`<span class="cameo" data-photo="${m.id}"></span><b>${spec.name}</b>
-        <span class="counterList">${counters.map(move=>`<span style="color:${fields[move.field].color}">${spec.mastery.includes(move.field)?'★ ':'选修 · '}${move.name}${move.cost?' · '+move.cost+'点':''}</span>`).join('')||'可防护、支援或联携'}</span><small>${reason}</small>`,'counterRow',disabled)
+        <span class="counterList">${counters.map(move=>`<span style="color:${fields[move.field].color}">${spec.mastery.includes(move.field)?'★ ':'选修 · '}${move.name}${move.mp?' · '+(move.cost?move.cost+'增幅 / ':'')+move.mp+' MP':''}</span>`).join('')||'可防护、支援或联携'}</span><small>${reason}</small>`,'counterRow',disabled)
     }).join('');
     show('report',frame('故障分析',`<div class="row scanTabs">${tabs}</div>
       <section class="faultDetail"><div data-monster="${f.pic}"></div><div>
