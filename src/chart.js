@@ -2,6 +2,8 @@
 function zone(){
   const x=HD.X(s.x),z=HD.Z(s.y);
   switch(s.map){
+    case 'bay':return z>5?'潮口 · 供电廊':z< -5?'上院 · 听针台':Math.abs(x)<2?'隔离沟':x<0?'西院 · 滤波亭':'东院 · 采样亭';
+    case 'lane':return z>5?'下街 · 收牌口':z> -4?'中街 · 等回音':'上街 · 联试所';
     case 'hall':return z>1.4?'签押廊':x< -2?'侧窗照明台':x>2?'验收桌':'五列合同架';
     case 'model':return z<1?'上层 · 快钟':z<8?'中层 · 慢钟':'下层 · 双岸';
     case 'quay':return z< -14?'望潮台':z<=-8?'差分井高街':z>5?'归航码头':x< -8.8?'西市小巷':x>8.8?'东堤小巷':z< -3?'钟楼阶道':'潮钟广场';
@@ -24,7 +26,7 @@ function discovery(id){
     archive:'第一版手稿的页边写着「独立点灯，合格。合泵点灯，待补测」。祁砚的字。书页里夹着六粒晶砂。'
   };
   const lines=[['lu',clues[tag]]];
-  if(pair)lines.push(['lu','把两半对齐……原来这是一张改线图！泵的回流和信标的参考地分开走。图筒里还有给检修员的补给。']);
+  if(pair)lines.push(['lu','把两半对齐……原来这是一张改线图！给泵单留一条回去的路，电流就不用再挤过信标脚下那段线了。图筒里还有给检修员的补给。']);
   talk(lines,()=>{
     if(s.finds.includes(tag))return toMap();
     s.finds.push(tag);

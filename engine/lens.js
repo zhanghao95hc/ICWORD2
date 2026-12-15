@@ -7,7 +7,7 @@ export function lens(renderer,high){
   const type=renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType;
   const target=new T.WebGLRenderTarget(w,h,{type,depthTexture:new T.DepthTexture(w,h),samples:high?4:0});
   const params={pic:{value:target.texture},depthMap:{value:target.depthTexture},focus:{value:18},aperture:{value:1},res:{value:new T.Vector2(w,h)},nearFar:{value:new T.Vector2(.3,120)},phase:{value:0}};
-  const beams={hall:[.89,.614,.36],model:[.29,.674,.76],quay:[1,.662,.315],clock:[.91,.52,.227],customs:[.59,.686,.83],lab:[.83,.526,.255],
+  const beams={bay:[.78,.94,.79],lane:[.59,.57,.92],hall:[.89,.614,.36],model:[.29,.674,.76],quay:[1,.662,.315],clock:[.91,.52,.227],customs:[.59,.686,.83],lab:[.83,.526,.255],
     pass:[.67,.93,.775],vault:[.24,.61,.75],spire:[.334,.596,1],arena:[.255,.524,.706]};
   Object.assign(params,{sunDepth:{value:null},worldFromEye:{value:new T.Matrix4()},lightFromWorld:{value:new T.Matrix4()},
     haze:{value:new T.Vector3()},viewAngle:{value:new T.Vector2()}});

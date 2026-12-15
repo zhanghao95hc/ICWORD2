@@ -88,8 +88,8 @@ function signalReceiver(reply,who){
 
 function routeSwitch(final){
   const channels=final?[
-    ['open','群岛的灯','公开图纸和联试记录，让各岛接力引航。','沿岸接力','tower'],
-    ['sail','第八艘船','带上样片，随辛岚出海，领七艘船过礁。','登船领航','ship']
+    ['open','群岛的灯','公开图纸，附上开泵试灯的记录，让各岛接力引航。','沿岸接力','tower'],
+    ['sail','第八艘船','带上新芯片，随辛岚出海，领七艘船过礁。','登船领航','ship']
   ]:[
     ['shore','点亮西堤','教室的台阶刚露出水面，孩子们还得摸黑下楼。','每战抵消一次致命伤害','shore'],
     ['signal','接通信标','归潮号泊在礁外。辛岚可以敲一声钟，告诉女儿岸上有人。','每战全员初始增幅 +1','signal']
@@ -141,19 +141,19 @@ function voyageLog(page){
   const pages=[
     [true,'潮钟广场','红灯下的长音','tower','辛岚',
       '她第一次当领航员。小时候够不着钟沿，最后一下总要拖长。今天雾这么浓，我还是一下就认出来了。',
-      s.stage?'船钟 3 kHz，塔端 1 kHz。同一段三短一长，听成了两道相反的命令。':'灯塔刚下了退潮令。辛岚却认出了归潮号的呼号。'],
+      s.stage?'船敲高音请求进港，塔听成低音让船掉头。三短一长的节奏没变。':'灯塔刚下了退潮令。辛岚却认出了归潮号的呼号。'],
     [s.pump>=1,'潮音泵站','两毫秒','pump','陆汐',
       '单开一盏灯的时候，我把每个数字都抄得很漂亮。可涨潮的夜里，谁能叫辛岚把泵停了，再让我测一遍？',
-      (s.pump>=2?'更换储能电容，压降从 80 降至 36.4 mV。':'昨夜 23 时，水泵启动。欠压保护触发，采样降频。')+(s.finds.includes('drain')?'水尺的红线也停在十一点。':''),'captain'],
+      (s.pump>=2?'换上大电容，泵启动时电压只掉了 36.4 mV，原来要掉 80。':'昨夜十一点，泵一开，塔就缺电。记钟声的速度慢了一半。')+(s.finds.includes('drain')?'水尺的红线也停在十一点。':''),'captain'],
     [s.pump>=4,'配电台',s.reserve==='signal'?'隔雾回钟':s.reserve?'亮起的教室':'检修梯通电',s.reserve==='signal'?'signal':'shore','辛岚',
       !s.reserve?'西堤的水退了。检修梯又动起来，电缆一直通到工坊门口。':s.reserve==='signal'?'我回了一声，她也敲了一声。她知道岸上有人守着了。接下来，得让她看到一盏能放心往前开的绿灯。':'备用电送去西堤，教室的窗户就一扇一扇亮了。那孩子在船上也看得见。她小时候，坐在靠窗的第三排。',
       reserveText()||'泵站恢复供电，检修梯已经开启。'],
     [s.stage>=4,'星轨工坊','最轻的一声','scope','祁砚',
       '辛岚说，过礁时有一只手得扶舵。我把那声最轻的钟留在校准台上。以后再改参数，谁都得先让它过关。',
-      '8 kS/s，功耗 9 mW。'+(s.stage>=5?'最弱输入 0.68 V，阈值定在 0.625 V。':'还要校准亮灯阈值。')+(s.finds.includes('divider')?'摆轮刻痕印证了降频。':''),'lu'],
+      '每秒记八千次，刚好 9 mW。'+(s.stage>=5?'门槛定在 0.625 V，最轻那声也过得去。':'还要试试亮灯的门槛。')+(s.finds.includes('divider')?'刻痕纸上也少了一半。':''),'lu'],
     [s.stage>=6,'鸣泉栈桥','同一个时刻','clocks','祁砚',
-      s.stage<7?'东岸、西桥、北台。隔着这么远，三只针终于指向同一个刻度。得把这份新参数送到塔上去。':'我盯着两张回执，第一反应是船敲了两遍。辛岚说她只敲了一回。这次我信她，先查了自己的队列。',
-      s.stage<7?'三路时钟已同步，吊桥落下。':s.finds.includes('tickets')?'旧海关的航海簿也放行过两张 07 号票。':'一份呼号，两份 07 号回执。','qi'],
+      s.stage<7?'东岸、西桥、北台。隔着这么远，三只针终于指向同一个刻度。得把这份新参数送到塔上去。':'我盯着两张回执，第一反应是船敲了两遍。辛岚说她只敲了一回。这次我信她，先翻了自己管的那本放行簿。',
+      s.stage<7?'三路时钟已同步，吊桥落下。':s.finds.includes('tickets')?'旧海关的航海簿也放行过两张 07 号票。':'只敲了一遍钟，却收到两张 07 号票。','qi'],
     [s.checked,'天镜灯塔','留灯的人','ship','归潮号',
       !s.reserve?'八扇窗都绿了，老远就能看见。我们听见回钟了。':s.reserve==='shore'?'过最后一根浮标时，我看见老教室的灯了。左边第三扇，娘一定记得。':'岸上回钟时，我听见有人把最后一下故意敲长了。那一刻我就知道，娘还守在港口。',
       '同开水泵和引航灯。3 kHz，八窗同步，07 号放行一次。'+(s.side===3?'阿刻敲响了晨钟。':'')]
@@ -161,12 +161,19 @@ function voyageLog(page){
   const r=s.receiver;
   if(r?.lit)pages.push([true,'海关议事厅','断掉的一齿',r.origin==='open'?'shore':'ship','领航员',
     r.origin==='open'?'工匠用扎样机的绳子，替我把那张纸带卷好了。上面一个字都没有，我还是舍不得丢。':'船在海上有吃水线，在海关有一道墨线。我第一次知道，一道墨线也会把整艘船抹掉。',
-    '纸带下缘的断齿暴露了记录中断。没有完整时标，不能用空白证明无人来过。']);
+    '纸边缺了齿，说明机器停过。这样一张白纸，怎么能证明海上没人敲钟？']);
   if(r?.beacon)pages.push([true,'潮钟广场','舱里的值夜灯','tower','辛岚',
     '她小时候睡觉，总把小灯挪到舷窗边。我问她为什么。她说，怕外头也有个孩子睡不着。',
-    '独供琥珀灯亮起时，在浮标外等待。恢复后，重新敲完整的三短一长。']);
+    '琥珀灯亮，船在浮标外等。灯灭后，从头敲完三短一长。']);
   if(r?.first)pages.push([true,'双岸邮筒','两封信','clocks',r.first==='analog'?'祁砚':'辛岚',
     r.note.split('／　').at(-1),'06:42　第一站 · '+bankName(r)+'。'+(r.branch==='shore'?'岸上多了一只独立的钟。':'领航员把随船接收机系在舵旁。')]);
+  const t=r?.twin;
+  if(t?.done.match)pages.push([true,'静湾','多等三拍','scope','辛岚',
+    '她学走路的时候，扶着桌沿挪一步，我也退一步。后来有一天，她站住了，说，娘，你别退。今天我守着那根针，想起这句话。','钟走起来，量尺还会晃。最热那天，要到第四拍才稳。']);
+  if(t?.done.bench)pages.push([true,'寄存器巷','一块铜牌','clocks','祁砚',
+    '第三间屋子的窗台上，有一道磨得发亮的印子。送信人都爱搁着胳膊等。我也试了试，还挺合适。','等到同一个号码的回话才松手。若半道断电，就请船重敲。']);
+  if(t?.signed)pages.push([true,'两岸签收台','围巾又长了一截','ship','陆汐',
+    '她说，要把等灯的工夫都织进围巾里。我把卷尺放进了行李。明天去验潮庭，希望量出来能短一点。','两张图都盖了章。闸口却寄回两份同号的收据。']);
   page??=pages.length-1;
   const [,place,title,kind,who,quote,observation,id]=pages[page];
   const lesson=id&&learnedMove(id),color=lesson?specialists[id].color:'#95e6d6';
@@ -174,7 +181,7 @@ function voyageLog(page){
   const commands={close};
   const tabs=pages.map(([,area,label],i)=>{
     commands['echo'+i]=()=>{sound.bell(0);voyageLog(i)};
-    return btn('echo'+i,`<i>0${i+1}</i><div><small>${area}</small>${label}</div>`,i===page?'chosen':'')
+    return btn('echo'+i,`<i>${String(i+1).padStart(2,'0')}</i><div><small>${area}</small>${label}</div>`,i===page?'chosen':'')
   }).join('');
   const controls=[[1000,'塔端 · 1 kHz'],[3000,'船钟 · 3 kHz']].map(([hz,label])=>{
     const id='play'+hz;
@@ -186,7 +193,7 @@ function voyageLog(page){
     };
     return btn(id,icon('wave')+' '+label)
   }).join('');
-  show('echoes',frame('航程回响',`<div class="logBook ${r?'sequelLog':''}" style="--tone:${color}">
+  show('echoes',frame('航程回响',`<div class="logBook ${t?'twinPages':r?'sequelLog':''}" style="--tone:${color}">
     <nav>${tabs}</nav>
     <article><div class="inscription"><svg viewBox="-164 -117 328 215" aria-hidden="true">${engraving(kind)}</svg>
       <div><small>${place}　/　${who}</small><h3>${title}</h3></div></div>
@@ -195,5 +202,5 @@ function voyageLog(page){
       ${lesson?`<div class="lessonLine">${specialists[id].name}领悟「${lesson.name}」　·　${lesson.brief}</div>`:''}
       <div class="chime" aria-live="polite" data-hz="${page>=3?3000:1000}">${cadence(page>=3?3000:1000)}</div>
       <div class="row">${controls}</div>
-    </article></div><div class="logFoot">${icon('book')} 已记录 ${pages.length} / ${r?9:6}　·　选择钟声可回听${btn('close','返回手记　Esc')}</div>`,'logPanel'),commands,close,page)
+    </article></div><div class="logFoot">${icon('book')} 已记录 ${pages.length} / ${t?12:r?9:6}　·　选择钟声可回听${btn('close','返回手记　Esc')}</div>`,'logPanel'),commands,close,page)
 }

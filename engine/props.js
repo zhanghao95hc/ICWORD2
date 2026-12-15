@@ -186,7 +186,7 @@ export class Builder extends Workshop{
     return g;
   }
   water(x,y,z,width,depth,fall=false,dark=false){
-    if(!fall&&this.reflect&&(['quay','pass','vault'].includes(this.key)||this.battlefield?.mirror)){
+    if(!fall&&this.reflect&&(['quay','pass','vault','bay'].includes(this.key)||this.battlefield?.mirror)){
       const surface=new Reflector(new T.PlaneGeometry(width,depth),{
         textureWidth:640,textureHeight:360,clipBias:.001,multisample:0,
         shader:{

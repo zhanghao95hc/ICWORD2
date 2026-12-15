@@ -19,14 +19,14 @@ function layoutGame(cells='AAAABBBB',picked=-1,idx=0,feedback=''){
       sound.play('error');layoutGame(cells,-1,8,!aligned?'重心仍有偏差。试着让每一行都包含两个 A 和两个 B。':'重心已对齐。再检查左上角和右下角是否同色。');return;
     }
     sound.play('save');
-    talk([['lu','两组单位电容的重心叠在一起了。假如电容值从左到右均匀变化，两组受的影响就能相互抵消。'],
-      ['qi','随机失配还在。练习通过，设计台把预存的校准表和图纸给我们了。只换参数，不动已经制成的芯片。']],()=>{
+    talk([['lu','看，A 和 B 都分到了两边。就算越往右的电容做得越大，只要差得均匀，两组加起来也一样。'],
+      ['qi','每颗多少还会有点偏差。拿上这张校准表，照表调一调，遇上龙的大浪也好扛些。']],()=>{
       s.trim=true;update(s.stage,'覆海潮伤害降低 18 · 已解锁选修技「共心校正」');
     });
   }
   const tiles=[...cells].map((v,i)=>btn('cell'+i,`<i></i>${v}`,'unit unit'+v+(picked===i?' picked':''))).join('');
   const coord=([x,y])=>'（'+x.toFixed(2)+'，'+y.toFixed(2)+'）';
-  const board=`<p>两组电容各有四个相同的单元。依次选中两格交换位置，让两组<b>重心重合</b>，并使整个阵列<b>旋转半圈后图案不变</b>。</p>
+  const board=`<p>点两格交换位置。把<b>同一个字母</b>排在正对角，左上配右下，左下配右上。转半圈，图案要一样。</p>
   <div class="matrix"><div class="tiles">${tiles}</div>
     <aside><div>A 重心　${coord(a)}</div><div>B 重心　${coord(d)}</div>
     <div class="test">${aligned?'◆':'◇'}　重心重合<br>${symmetric?'◆':'◇'}　中心对称</div></aside>

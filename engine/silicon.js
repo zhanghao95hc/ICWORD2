@@ -1,3 +1,4 @@
+import {bayWorks,laneWorks} from './banks.js';
 import {contracts,prototypes,beacon} from './islands.js';
 import {drive} from './props.js';
 import {inlays,socket,roundel} from './inlay.js';
@@ -664,7 +665,7 @@ function arenas({a,light,wire,tank,chrono,via,trace}){
   }
 }
 
-const systems={hall:contracts,model:prototypes,quay:docks,clock:divider,customs,vault:power,lab:sampler,pass:clockTree,spire:crown,arena:arenas};
+const systems={bay:bayWorks,lane:laneWorks,hall:contracts,model:prototypes,quay:docks,clock:divider,customs,vault:power,lab:sampler,pass:clockTree,spire:crown,arena:arenas};
 export function silicon(a){
   const g=tools(a);
   systems[a.key](g);

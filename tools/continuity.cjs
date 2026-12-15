@@ -11,9 +11,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
     for(let j=0;j<3;j++)await press('e');
     await p.waitForTimeout(800);
     assert.deepEqual(await p.locator('.portrait').evaluateAll(pics=>pics.map(v=>v.alt)),['陆汐']);
-    await press('e');await mode('map');
+    const finishDialogue=async()=>{
+      for(let i=0;i<12&&await p.locator('[data-mode=talk]').count();i++)await press('e');
+      assert.equal(await p.locator('.answerNote').count(),0)
+    };
+    await press('q');await press('q');await finishDialogue();await mode('map');
     await p.locator('[data-point=captain]').click();await mode('talk');
-    for(let j=0;j<4;j++)await press('e');
+    await finishDialogue();await mode('receiver');await press('Escape');
     await mode('map');await p.waitForTimeout(1000);
     assert.equal(await p.locator('.portrait').count(),0);
     assert.equal(await p.evaluate(()=>stage3D.stats().zoom),0);

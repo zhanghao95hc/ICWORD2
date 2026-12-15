@@ -1,7 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id), ui=$('ui'), canvas=$('world'), c=canvas.getContext('2d',{alpha:true}), img={};
 const asset=name=>window.ART?.[name]||'assets/'+name+'.webp';
-const W=1600,H=900, names={hall:'海关议事厅',model:'风暴沙盘室',quay:'潮汐港',lab:'星轨工坊',pass:'鸣泉栈桥',spire:'天镜灯塔',vault:'潮音泵站',clock:'白昼钟表铺',customs:'旧海关'};
+const W=1600,H=900, names={bay:'静湾',lane:'寄存器巷',hall:'海关议事厅',model:'风暴沙盘室',quay:'潮汐港',lab:'星轨工坊',pass:'鸣泉栈桥',spire:'天镜灯塔',vault:'潮音泵站',clock:'白昼钟表铺',customs:'旧海关'};
 const roman=['Ⅰ','Ⅱ','Ⅲ','Ⅳ'],clamp=(x,a,b)=>Math.max(a,Math.min(x,b)), dist=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.45);
 const cache={},storagePrefix='Echoes.v1.';
 function read(key){
@@ -151,7 +151,7 @@ function title(){
     ${crest}<h1>硅海回声</h1><div class="english">ECHOES OF SILICON</div>
     <div class="chapter"><i></i>${rec?.receiver?'归 潮 二 号　·　'+islandTitle(rec.receiver):'序 章　·　雾 中 归 航'}<i></i></div>
     <nav>${btn('new','<span>开始旅程</span>')}${btn('load','<span>继续旅程</span>','',!canLoad)}${btn('settings','<span>游戏设置</span>')}${btn('drills','<span>战斗演练</span>')}</nav>
-    </section><aside class="tips">${keycap('↑')} ${keycap('↓')} 选择　 ${keycap('Enter')} 确认</aside><small class="version">HD-2D　/　5.1.0</small>`,
+    </section><aside class="tips">${keycap('↑')} ${keycap('↓')} 选择　 ${keycap('Enter')} 确认</aside><small class="version">HD-2D　/　5.3.0</small>`,
     {new:()=>rec?confirmBox('开始新的旅程','新旅程将覆盖自动存档，手动存档会保留。',startGame,title):startGame(),load:()=>loadMenu(title),settings:()=>settings(title),drills:openDrills},null,canLoad?1:0);
 }
 function confirmBox(label,text,yes,no){

@@ -35,6 +35,7 @@ function slotTime(value){
 function slotChapter(rec){
   const r=rec.receiver;
   if(!r)return '序章　·　'+(rec.stage===8&&rec.checked===false?'合泵复测':tasks[rec.stage]?.[0]||'雾中归航');
+  if(r.twin)return '第三章　·　'+(r.twin.signed?'两岸已签收':bankProgress(r.twin));
   const title=(r.beacon?'第二章':'第一章')+'　·　'+islandTitle(r);
   return title+'　／　'+(r.first?bankName(r):r.branch?branchName(r):inheritance(r))
 }

@@ -11,8 +11,14 @@ document.addEventListener('keydown',ev=>{
   if(['map','battle'].includes(mode)&&['1','2','3'].includes(k)){
     ev.preventDefault();if(!locked&&!ev.repeat)(mode==='map'?chooseLeader:selectUnit)(+k-1);return
   }
+  if(mode==='talk'&&(k==='q'||conversation?.asking&&[...yesKeys,'arrowleft','arrowright','escape'].includes(k))){
+    ev.preventDefault();if(!ev.repeat&&conversation?.topic)activate('ask');return
+  }
   if(mode==='talk'&&['arrowleft','arrowright'].includes(k)){
     ev.preventDefault();if(!ev.repeat)activate(k==='arrowleft'?'previous':'next');return
+  }
+  if(mode==='map'&&k==='r'&&onBank()){
+    ev.preventDefault();if(!ev.repeat&&!locked)activate('observe');return
   }
   if(k==='v'&&(mode==='battle'||mode==='techniques')){
     ev.preventDefault();if(!locked&&!ev.repeat)(mode==='techniques'?back:openTechniques)();return
@@ -89,7 +95,10 @@ function pointEvent(ev){
 canvas.onpointermove=ev=>{canvas.style.cursor=mode==='map'&&pointEvent(ev).pick?'pointer':'default'};
 $('game').addEventListener('click',ev=>{
   if(locked||mode==='load'||$('tools').contains(ev.target))return;
-  if(mode==='talk')return activate(ev.target.closest('[data-id=previous]')?'previous':'next');
+  if(mode==='talk'){
+    if(conversation?.asking||ev.target.closest('[data-id=ask]'))return activate('ask');
+    return activate(ev.target.closest('[data-id=previous]')?'previous':'next')
+  }
   const button=ev.target.closest('button');
   if(button){
     if(button.disabled)return;

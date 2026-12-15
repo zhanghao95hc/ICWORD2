@@ -1,0 +1,16 @@
+#game[data-mode=talk] .textbox{padding-bottom:74px}
+.followUp.asking+.next :is(button,.continueLine),.followUp:not(.asking)+.next .returnLine{display:none}
+.continueLine,.returnLine{display:flex;align-items:center;gap:12px}
+.askLine{position:absolute;bottom:20px;left:44px;padding:6px 10px;font:19px var(--body);color:#a4eee2;letter-spacing:1px}
+.askLine:hover,.askLine[aria-expanded=true]{color:var(--hot);background:#27606a62}
+.askLine kbd{margin-right:6px}
+.answerNote{position:absolute;bottom:calc(100% + 18px);right:0;width:714px;pointer-events:auto;background:var(--etch),var(--glass);border:1px solid var(--brass);padding:22px 33px 24px;box-shadow:0 12px 30px #06172294,inset 0 0 0 5px #0e2737,inset 0 0 0 6px #9abfb542}
+.answerNote>div{color:var(--hot);font:29px var(--serif);display:flex;align-items:center;gap:14px}
+.answerNote>div:after{content:"";flex:1;order:1;background:var(--ray);height:1px}
+.answerNote>div small{order:2;color:var(--voice);font:22px var(--serif)}
+.answerNote .ic{font-size:23px}
+.answerNote p{font:23px/1.62 var(--body);color:#fff3de;margin:15px 0 18px;text-wrap:pretty}
+.answerNote footer{display:flex;gap:12px;font:19px var(--body)}
+.answerNote footer span{flex:1;color:#a3ede4;text-align:center;padding:9px 6px;background:#22585972;border-block:1px solid #5696996b}
+.answerNote footer span+span{color:#ffda9d;background:#8358324a;border-color:#d3924357}
+#game:not(.still) .answerNote{animation:arrive .16s ease-out}

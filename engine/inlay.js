@@ -13,6 +13,7 @@ export function inlays(a){
   const signal={value:new T.Vector3()};
   a.signal=signal;
   const state={
+    bay:s=>!!s.receiver?.twin?.done.power,lane:s=>!!s.receiver?.twin?.done.hold,
     hall:s=>!!s.receiver?.lit,model:s=>!!s.receiver?.runs?.length,
     quay:s=>s.stage>=2,clock:s=>s.finds.includes('divider'),customs:s=>s.finds.includes('tickets'),
     vault:s=>s.pump>=2,lab:s=>s.stage>=5,pass:s=>s.relay.length===3,spire:s=>s.checked

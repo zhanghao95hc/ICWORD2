@@ -15,6 +15,8 @@ import {resonance} from './resonance.js';
 export {choreography,sampleDuel} from './choreography.js';
 import {performers} from './stride.js';
 const themes={
+  bay:[0x94cacc,0xcefbff,0x8bada4,0xffe3ae,4.18,1.54],
+  lane:[0x3a466a,0xb7caff,0xb99392,0xffcc93,3.34,1.75],
   hall:[0x47313a,0xffebca,0xbc8e6d,0xffdda3,3.2,1.58],
   model:[0x102637,0xadf2ff,0x65769c,0xc7f1ff,2.37,1.76],
   quay:[0xffdeb3,0x98ceff,0xffba96,0xffdb95,4.42,1.6],
@@ -137,7 +139,7 @@ export function create(canvas,img,opts){
             outgoingLight=outgoingLight*(1.+edge*.57)+vec3(.13,.185,.225)*sheen*damp*(.53+grain);
             #include <opaque_fragment>`)
         }
-        if(['quay','pass','lab','clock','customs','hall'].includes(name)){
+        if(['quay','pass','lab','clock','customs','hall','bay'].includes(name)){
           shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
             vec2 uvSun=vec2(townPos.x-.77*townPos.y,townPos.z+.41*townPos.y);
             float shaft=uvSun.x+.52*uvSun.y+.18*sin(uvSun.y*.65+sunTime*.53);
