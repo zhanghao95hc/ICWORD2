@@ -10,6 +10,12 @@
 
 ## 本次更新
 
+**4.5.0 版 · 铜脉与潮钟**
+
+- 潮汐港的报时盘嵌进广场石砖，铜线沿门柱和栈道延伸，接到泊位的系缆柱。看招牌上的表针、票簿、闪电和双波形，就能分辨钟表铺、海关、泵站和工坊。
+- 工坊的成对电容、泵站的两条母线、栈桥的时钟树和塔顶的八位读数各有自己的造型。沿铜槽流动的微光会随当地的测量或通电进度，从琥珀色变为青绿色。
+- 高街的喷泉多了水纹和浮标，泵站水轮随供电逐渐加速。沿中央台阶上楼时，两侧楼房的上层会一同淡去，让出通往工坊的视野。
+
 **4.4.0 版 · 法力与蓄能**
 
 每场战斗、演练和重试都从满法力开始。蓝色法力条（MP）与金色增幅菱形分别结算。每次普攻回复 3 MP，防护回复 8 MP 并积攒 2 点增幅。回复量受个人上限限制。使用修复液不消耗法力，复苏保留倒下时的法力。
@@ -181,6 +187,7 @@
 - 使用 WebGL 2 和深度纹理绘制场景，技能轨迹在三维场景中渲染，Canvas 2D 和 DOM 呈现地图引导、插画与界面，Web Audio 实时演奏四套配乐及音效。画面按 1600 × 900 等比缩放。
 - 需要 Node.js 开发环境。npm ci 安装依赖，npm run art 重新切分图集，npm run build 打包引擎、媒体和独立 HTML。Three.js 授权文本在 docs/three-license.txt 及引擎文件内。
 - 测试需要本机 Chrome。node tools/check.cjs release/硅海回声.html 验证完整路线，追加 --direct 验证基础装备。npm run test:town 检查路网与支线，npm run test:depth 和 npm run test:motion 检查景深、光影、移动与音频。
+- npm run test:inlays 检查七区铜槽边缘是否贴合路面、弯角是否反折、水轮变速是否连续，并沿潮汐港实走复拍。截图保存在 output/playwright/inlays/。
 - npm run test:art 复拍七区与四处战场，检查罗盘方位、引导开关和三种地图敌人的动作，截图保存在 output/playwright/art-review/。
 - npm run test:silicon 验证船钟频率与节奏、吊桥通行、旧档迁移、复测和七区四战场的实机画面，截图保存在 output/playwright/silicon/。
 - npm run test:mana 检查法力预览、取消、群攻、多段、联携、选修、资源不足、回复、物品和重试，并在命中前核对施法与回蓝画面。截图保存在 output/playwright/mana/。

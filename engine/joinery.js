@@ -1,3 +1,4 @@
+import * as T from 'three';
 import {PI} from './materials.js';
 
 // Inlaid timber, cast brackets, hammered brass and glazed ceramic. All pieces
@@ -31,6 +32,88 @@ export function portal(a,x,y,z,r,glaze,base=0){
   a.box(x,y+r,z+.281,.112,.112,.051,0x6fdccc,roll(PI*.25))
 }
 
+// Shop windows have working-size instruments behind a pair of leaded panes.
+// Reuse the window frame proportions and the existing plinth, arch and shades.
+function workshopGlass(a,x,y,z,width,style,accent){
+  const casement=style==='lab'||style==='pump';
+  const r=Math.min(.478,width*.265);
+  a.box(x,y+1.47,z+.27,.051,1.66,.043,accent);
+  for(const h of [1.08,2.14])a.box(x,y+h,z+.269,width,.046,.045,bronze);
+  for(const side of [-1,1]){
+    const u=x+side*width*.311;
+    a.box(u,y+1.56,z+.267,.037,1.68,.035,gold);
+    a.box(u,y+2.14,z+.303,.107,.107,.056,ivory,roll(PI/4));
+    // Diagonal solder joints pick up the cast window colour at grazing angles.
+    a.beam([u,y+2.14,z+.288],[x+side*.067,y+2.51,z+.288],.024,bronze)
+  }
+  if(!casement)return;
+  const cy=y+1.65;
+  a.cyl(x,cy,z+.312,r+.059,.101,accent,r+.03,24,front);
+  a.hoop(x,cy,z+.388,r,.041,gold);
+  const dial=style==='pump';
+  if(dial){
+    a.cyl(x,cy,z+.384,r*.86,.03,ink,r*.86,24,front);
+    for(let i=0;i<9;i++){
+      const phi=PI*(i-1)/6;
+      a.box(x+Math.cos(phi)*r*.71,cy+Math.sin(phi)*r*.71,z+.418,r*.19,.034,.032,i===0?0xf58857:ivory,roll(phi))
+    }
+    const gauge=a.luminous(new T.BoxGeometry(.032,r*.64,.03).translate(0,r*.32,0),x,cy,z+.434,0xffcb76);
+    a.effects.push((t,s,c,dt)=>{
+      const angle=(s.pump>=2?-.67:.71)+.075*Math.sin(t*1.34+x);
+      gauge.rotation.z=t?gauge.rotation.z+(angle-gauge.rotation.z)*(1-Math.exp(-dt*5)):angle
+    })
+  }else{
+    // Matched pairs of shutters and four gold leads surround each lens.
+    a.cyl(x,cy,z+.387,r*.9,.034,ink,r*.9,20,front);
+    a.hoop(x,cy,z+.415,r*.69,.024,0x80bfb2);
+    for(let i=0;i<8;i++){
+      const phi=i*PI/4;
+      a.box(x+Math.cos(phi)*r*.6,cy+Math.sin(phi)*r*.6,z+.437,r*.57,.043,.05,i%2?bronze:gold,roll(phi))
+    }
+    a.cyl(x,cy,z+.431,r*.43,.089,'brass',r*.31,8,front);
+    a.cyl(x,cy,z+.489,r*.29,.043,0x68e5d6,r*.18,8,front)
+  }
+  a.cyl(x,cy,z+.476,.055,.075,gold,.044,8,front)
+}
+
+// A projecting wrought bracket holds a brass shop seal outside the doorway.
+// Clock ticks, stacked ledgers, a coil and a differential wave identify trades.
+function tradeSeal(a,x,y,z,style,accent){
+  const h=y+2.07,face=z+1.023;
+  a.box(x,y+2.96,z+.6,.112,.105,1.24,ink);
+  a.beam([x,y+2.48,z+.16],[x,y+2.94,z+.91],.041,bronze);
+  a.cyl(x,y+2.96,z+1.205,.089,.111,gold,.051,8,front);
+  for(const k of [-1,1]){
+    a.beam([x,y+2.94,z+.93],[x+k*.186,h+.415,z+.957],.022,gold);
+    a.hoop(x+k*.186,h+.451,z+.973,.052,.02,bronze)
+  }
+  a.cyl(x,h,face-.093,.49,.142,ink,.486,12,front);
+  a.cyl(x,h,face-.01,.443,.046,accent,.446,12,front);
+  a.hoop(x,h,face+.027,.439,.038,gold);
+  a.hoop(x,h,face+.045,.348,.016,bronze);
+  const stroke=(u,v,p,q,tint=ivory)=>a.beam([x+u,h+v,face+.073],[x+p,h+q,face+.073],.026,tint);
+  if(style==='watch'){
+    stroke(0,0,-.112,.141);stroke(0,0,.163,.094);
+    for(let j=0;j<12;j++){
+      const phi=j*PI/6;
+      a.box(x+.264*Math.cos(phi),h+.264*Math.sin(phi),face+.064,j%3?.042:.09,.034,.051,gold,roll(phi))
+    }
+  }else if(style==='custom'){
+    for(let i=-1;i<=1;i++){
+      stroke(-.185,.159*i,.185,.159*i);
+      a.box(x+.083*i,h+.159*i,face+.102,.098,.097,.055,0x84d7ce,roll(PI/4))
+    }
+  }else if(style==='lab'){
+    for(const k of [-1,1])for(let i=0;i<12;i++){
+      const wave=j=>k*.166*Math.sin(j*PI/6);
+      stroke((i-6)*.046,wave(i),(i-5)*.046,wave(i+1),k>0?0x8ffff2:ivory)
+    }
+  }else{
+    stroke(.064,.258,-.144,-.022);stroke(-.144,-.022,.138,.022);stroke(.138,.022,-.068,-.251)
+  }
+  a.box(x,h-.546,face-.08,.121,.121,.102,gold,roll(PI/4))
+}
+
 export function storefront(a,x,y,z,w,d,style,H){
   const accent=enamel[style]||enamel.watch;
   const left=x-w*.5,right=x+w*.5,edge=w*.5;
@@ -38,6 +121,7 @@ export function storefront(a,x,y,z,w,d,style,H){
   // Each sill projects past the glazing and has a pair of supporting knees.
   for(const k of [-1,1]){
     const u=x+k*(edge+1)*.49,width=edge-1.21;
+    if(a.key==='quay'&&style!=='side')workshopGlass(a,u,y,z,width,style,accent);
     for(const j of [-1,1]){
       const v=u+j*width*.5;
       a.box(v,y+1.62,z+.247,.106,2.19,.102,accent);
@@ -82,6 +166,10 @@ export function storefront(a,x,y,z,w,d,style,H){
   }
   portal(a,x,y+1.68,z+.31,1.01,accent,y);
   if(style==='side')return;
+  if(a.key==='quay'){
+    const side=street?-Math.sign(x):Math.sign(x);
+    tradeSeal(a,x+side*(edge-.11),y,z,style,accent)
+  }
   // Distinguish the copper ridge and overhanging roof from the wall below.
   a.box(x,y+H-.21,z+.26,w+.52,.209,.353,'wood');
   a.box(x,y+H-.316,z+.371,w+.61,.062,.147,bronze);

@@ -1,6 +1,6 @@
 {
   "name": "icword2",
-  "version": "4.4.0",
+  "version": "4.5.0",
   "description": "硅海回声 · 雾中归航",
   "scripts": {
     "start": "node tools/serve.cjs",
@@ -9,6 +9,7 @@
     "test:mana": "node tools/mana.cjs",
     "test:skills": "node tools/disciplines.cjs",
     "test:study": "node tools/study.cjs",
+    "test:inlays": "node tools/inlays.cjs",
     "test:art": "node tools/art-review.cjs",
     "test:ui": "node tools/interface.cjs",
     "test:party": "node tools/party-walk.cjs && node tools/party-stride.cjs",

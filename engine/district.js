@@ -71,7 +71,7 @@ export function facade(a,x,y,z,w,d,style,levels=2){
     }
     const u=x+k*(half+1)*.49;
     a.box(u,y+1.56,z+.14,half-1.1,2.4,.16,'wood');
-    a.panel(u,y+1.6,z+.231,half-1.27,2.2,style==='pump'?'cell':style==='lab'?'die':custom?'register':shop?'horology':'window');
+    a.panel(u,y+1.6,z+.231,half-1.27,2.2,clock?'horology':'window',no,[1,1],custom?0x98c5cf:style==='lab'?0x77d5cc:style==='pump'?0xffc57d:0xffeddb);
     a.box(u,y+.57,z+.34,half-1.06,.19,.56,'wood');
     for(let j=-1;j<=1;j++)a.plant(u+j*.52,y+.75,z+.61,.74,(j===0||!shop)?'pink':'ivy',false);
     a.box(u,y+2.82,z+.4,half-.69,.14,1.06,roof,[.45,0,0],[1.8,1]);
@@ -97,14 +97,20 @@ export function facade(a,x,y,z,w,d,style,levels=2){
   a.box(x,y+H+rise,mid,w+.68,.22,.26,bronze);
   a.box(x+half*.62,y+H+rise,mid-.57,.68,1.97,.71,'quaywall');
   a.box(x+half*.62,y+H+rise+1,mid-.57,.88,.24,.88,'brick');
-  if(clock||style==='lab'){
+  if((clock||style==='lab')&&!(a.key==='quay'&&y===0)){
     const r=clock?.92:1.35,cy=y+H-.63;
     a.cyl(x,cy,z+.34,r+.09,.26,bronze,r+.09,32,[PI/2,0,0]);
     a.put(new T.CircleGeometry(r,48),clock?'dial':'rose',x,cy,z+.48);
     a.hoop(x,cy,z+.51,r,.062,gold);
     if(!clock)a.cog(x,cy,z+.54,r*1.22,.08);
   }
-  if(custom||style==='pump')a.panel(x,y+H-.93,z+.39,1.24,1.89,'banner');
+  if(custom||style==='pump'){
+    const cy=y+H-.98;
+    a.box(x,cy,z+.236,2.07,2.18,.314,'walnut');
+    a.panel(x,cy,z+.413,1.91,2.08,custom?'register':'cell');
+    bezel(a,x,cy,z+.43,1.95,2.09,custom?sea:oak);
+    a.box(x,cy+1.162,z+.33,2.42,.166,.71,roof,[.33,0,0])
+  }
   a.glow(x,y+1.1,z+.68,custom?0x5dd3ed:0xffa139,2.4,.52);
   if(shop||custom)a.lamp(x,y+1.67,z+.86,custom?0x84dce9:0xff9c32,custom?5.4:5.9,4.3);
 }
@@ -115,7 +121,14 @@ function fountain(a,x,y,z){
   for(const r of [1.14,.77]){
     const Y=y+(r>1?.429:1.19);
     a.hoop(x,Y,z,r,.069,gold,PI/2);
-    const pool=a.luminous(new T.CircleGeometry(r,32),x,Y+.015,z,0x37bdbc,.85);pool.rotation.x=-PI/2;
+    const water=new T.MeshPhongMaterial({color:0x22685e,shininess:49,specular:0x99c6a5});
+    water.customProgramCacheKey=()=> 'basin-ripples';
+    const pool=a.mesh(new T.CircleGeometry(r,32),water,x,Y+.031,z);
+    pool.name='basin';pool.rotation.x=-PI/2;
+    for(let i=0;i<12;i++){
+      const phi=TAU*i/12;
+      a.box(x+Math.cos(phi)*r,Y,z+Math.sin(phi)*r,.184,.186,.089,i%3?bronze:sea,[0,-phi,0])
+    }
   }
   for(let j=0;j<9;j++){
     const u=TAU*j/9;
@@ -207,12 +220,9 @@ function drift(a){
 export function quay(a){
   a.water(0,-1.29,-6,97,86);
   decks(a);
-  for(const [x,z,w,d] of [[0,.95,4.67,4.67],[-10.95,1.38,3.58,7.05],[10.95,-1.39,3.53,6.96]])
+  for(const [x,z,w,d] of [[-10.95,1.38,3.58,7.05],[10.95,-1.39,3.53,6.96]])
     a.floor(x,z,w,d,'cobble',w/3,d/3,.009);
-  a.floor(0,.95,2.81,2.81,'compass',1,1,.021);
-  for(const r of [1.88,1.98])a.hoop(0,.031,.95,r,.023,gold,PI/2);
   for(const k of [-1,1]){
-    a.box(k*5.12,.021,.94,6.1,.024,.033,gold);
     for(const v of [-2.54,4.54])for(let i=0;i<6;i++)a.floor(k*(2.78+i*1.65),v,1.65,.47,'mosaic',4,1,.019);
     for(const [p,q] of [[2.03,3.85],[6.1,13]])a.rail(k<0?-q:p,k<0?-p:q,4.99,0,false,.61);
     a.lantern(k*2.37,0,4.84,1,1.65,true);
@@ -399,7 +409,7 @@ export function interior(a){
   a.put(new T.CircleGeometry(1.65,40),clock?'chrono':'die',0,3.39,-5.44);
   a.hoop(0,3.39,-5.39,1.68,.11,gold);
   a.glow(0,3.39,-5.3,0xffb639,4,.42);
-  a.floor(0,.89,3.16,4.19,clock?'rug':'indigo',1,2,.021);
+  if(!clock)a.floor(0,.89,3.16,4.19,'indigo',1,2,.021);
   a.floor(0,6.56,3.61,2.4,'rug',1,1,-.882);
   for(const k of [-1,1]){
     a.box(k*6.27,2.08,-1.57,.58,5.33,9.45,'wood',no,[3,2]);

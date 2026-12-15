@@ -2,6 +2,22 @@ import * as T from 'three';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {Workshop,PI,TAU} from './materials.js';
 const gold=0xe1a654,iron=0x283944,bronze=0x93602f;
+// Integrate only state-dependent drives. A speed change must never rotate
+// the whole elapsed time at the new rate. Ignore time spent in a cached room.
+export function drive(a,node,rate){
+  let last,speed,angle=0;
+  a.effects.push((t,s)=>{
+    const target=rate(s);
+    if(!t||!last){speed=target;angle=t?angle:0}
+    else{
+      const dt=Math.min(.12,Math.max(0,t-last));
+      const next=T.MathUtils.damp(speed,target,4.7,dt);
+      angle+=dt*(next+speed)*.5;
+      speed=next
+    }
+    last=t;node.rotation.z=angle
+  })
+}
 export class Builder extends Workshop{
   plant(x,y,z,size,name='leaves',deep=true){
     const n=deep?3:1;
@@ -118,13 +134,32 @@ export class Builder extends Workshop{
       add(new T.CylinderGeometry(.037*r,.04*r,.035*r,6).rotateX(PI/2),angle,r*.875,r*.146,0xffda8a)
     }
     const gear=new T.Mesh(mergeParts(pieces),mat);gear.castShadow=gear.receiveShadow=true;group.add(gear);
-    this.effects.push(t=>group.rotation.z=t*rate);return group;
+    if(typeof rate==='function')drive(this,group,rate);
+    else this.effects.push(t=>group.rotation.z=t*rate);
+    return group;
   }
   gem(x,y,z,r,color=0x52f1ff){
-    const core=this.luminous(new T.OctahedronGeometry(r),x,y,z,color,1.65);core.scale.y=1.76;
-    const wire=this.mesh(new T.OctahedronGeometry(r*1.04),new T.MeshBasicMaterial({color:0xffedbc,wireframe:true}),x,y,z);
-    wire.scale.y=core.scale.y;
-    const halo=this.glow(x,y,z+.08,color,6*r);
+    let core,wire;
+    if(this.key==='arena'){
+      core=this.luminous(new T.OctahedronGeometry(r),x,y,z,color,1.65);core.scale.y=1.76;
+      wire=this.mesh(new T.OctahedronGeometry(r*1.04),new T.MeshBasicMaterial({color:0xffedbc,wireframe:true}),x,y,z);
+      wire.scale.y=core.scale.y
+    }else{
+      // Faceted electro-optic glass with an octagonal brass retaining band.
+      const cut=[[0,-1.63],[.76,-.53],[.93,0],[.87,.42],[.44,1.25],[.22,1.48],[0,1.48]];
+      const geo=new T.LatheGeometry(cut.map(([u,v])=>new T.Vector2(r*u,r*v)),8);
+      const vertex=geo.attributes.position,tones=[];
+      for(let i=0;i<vertex.count;i++){
+        const row=i%cut.length;
+        const level=[.068,.132,.47,.215,.62,.8,.85][row]*(Math.floor(i/cut.length)%2?.64:1);
+        tones.push(level*.69,level,level*.96)
+      }
+      geo.setAttribute('color',new T.Float32BufferAttribute(tones,3));
+      const glass=new T.MeshPhongMaterial({color,vertexColors:true,flatShading:true,shininess:47,specular:0xd1fff5,emissive:0x0c2330});
+      core=this.mesh(geo,glass,x,y,z);
+      wire=this.mesh(new T.TorusGeometry(r*.947,r*.047,5,8).rotateX(PI/2),new T.MeshPhongMaterial({color:gold}),x,y,z)
+    }
+    const halo=this.glow(x,y,z+.08,color,6*r,this.key==='arena'?.6:.43);
     this.effects.push(t=>{
       core.position.y=wire.position.y=y+.08*Math.sin(t*2.35+x);
       core.rotation.y=wire.rotation.y=t*1.6;

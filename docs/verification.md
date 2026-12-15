@@ -1,5 +1,23 @@
 # 试玩版验证记录
 
+## 4.5.0 铜脉与潮钟
+
+2026-12-15 在 Windows Chrome 中使用 Playwright 复拍。下表的两列使用相同的队伍位置和镜头，表针、水面和角色动作按各次运行的时刻显示。
+
+| 位置 | 调整前 | 调整后 |
+| --- | --- | --- |
+| 潮汐港广场 | [方形芯片与跨水走线](art-4.5/plaza-before.jpg) | [嵌进石砖的报时盘](art-4.5/plaza.jpg) |
+| 星轨工坊门前 | [墙面芯片与地面色块](art-4.5/workshop-before.jpg) | [成对窗棂、双波形招牌与检流井](art-4.5/workshop.jpg) |
+| 南泊位 | [木板上的直角分线](art-4.5/dock-before.jpg) | [横梁铜槽与八处键合线支座](art-4.5/dock.jpg) |
+
+[钟楼阶道与商铺](art-4.5/lower.jpg)　·　[工坊藏书层](art-4.5/archive.jpg)　·　[鸣泉栈桥](art-4.5/pass.jpg)　·　[天镜灯塔](art-4.5/tower.jpg)
+
+- `tools/inlays.cjs` 在七张探索地图中沿 104 条铜槽的三角形边缘取样 64,014 次，检查路面高度和反折。另用模拟时钟验证水轮通电时的角度连续性。两处泊位间架空的键合线不属于地面铜槽。
+- 实走从广场上楼，中途停步、折返，再经过泵站与工坊回到码头。登阶和下阶使用不同的触发位置，跨过去后用 0.29 秒完成屋顶过渡。关闭动态效果时直接切换。测试分别在断网单文件和本机网页中运行。
+- `tools/town.cjs` 检查七区共 250 条规划路径。`tools/alleys.cjs` 和 `tools/depth.cjs` 检查室内往返、支线奖励、遮挡、景深、高低画质和跨层行走。`tools/art-review.cjs` 和 `tools/silicon.cjs` 复拍探索区与四处战场，核对船钟节拍、吊桥状态和旧档读取。
+
+- `node tools/check.cjs release/硅海回声.html --direct` 从标题页出发，以基础装备、关闭动态效果、无支线的设置通过主线至归航结局。离线包内的 HTML 和游玩说明均通过 SHA-256 比对。
+
 ## 4.4.0 法力与蓄能
 
 2026-12-15 在 Windows Chrome 中使用 Playwright 验证。[技能消耗与余额](mana-4.4/skills.jpg)　·　[联携确认](mana-4.4/targets.jpg)　·　[法力不足](mana-4.4/shortfall.jpg)　·　[频谱扫描放电](mana-4.4/spectrum.jpg)　·　[防护回蓝](mana-4.4/guard.jpg)

@@ -1,3 +1,4 @@
+import {shadeInlay} from './inlay.js';
 import {clear,screen} from './terrain.js';
 import * as T from 'three';
 import {Builder} from './props.js';
@@ -79,7 +80,7 @@ export function create(canvas,img,opts){
     rim.position.set(1,2,6);scene.add(rim);
     daylight(a,sun,look);
     places[name](a);details(a);silicon(a);particles(a);a.finish();
-    if(name!=='arena'){a.reveal=new T.Vector3();a.partner=new T.Vector3();a.frame={value:0};a.flares=a.scene.children.filter(o=>o.isSprite);a.sunTime={value:0};a.baseLevel={value:0};a.gallery={value:12}}
+    if(name!=='arena'){a.reveal=new T.Vector3();a.partner=new T.Vector3();a.frame={value:0};a.flares=a.scene.children.filter(o=>o.isSprite);a.sunTime={value:0};a.baseLevel={value:0};a.gallery={value:0}}
     if(a.reveal)a.scene.traverse(o=>{
       if(!o.isMesh||o.material.isShaderMaterial||o.material.transparent)return;
       const polished=['quaywall','wood','walnut','brick','slate','stone','cobble','moss','mosaic','brass','compass'].includes(o.name);
@@ -95,21 +96,33 @@ export function create(canvas,img,opts){
           #endif
           townPos=(modelMatrix*objectPos).xyz;`);
         shader.fragmentShader='uniform vec3 traveller,partner;uniform float frame; uniform float sunTime,baseLevel,gallery; varying vec3 sight,townPos;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-          // The upper promenade looks over two storeys. Uncover the whole
-          // gallery, including the animated instruments, down to its finished ceiling.
-          if(townPos.y>gallery && townPos.z>-8.43 && townPos.z<-1.88
-            && abs(abs(townPos.x)-5.57)<3.54)discard;
+          // Give every layer of a storey the same screen-space coverage.
+          // The viewer sees either the intact roof or the finished porch.
+          float stipple=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+          if(gallery>0. && townPos.y>3.158 && townPos.z>-8.43 && townPos.z<-1.88
+            && abs(abs(townPos.x)-5.57)<3.54 && stipple<gallery)discard;
           vec2 p=sight.xy/sight.z;
           vec2 A=traveller.xy/traveller.z;
           vec2 AB=partner.xy/partner.z-A;
           float u=clamp(dot(p-A,AB)/max(1.e-6,dot(AB,AB)),0.,frame);
           vec3 focusPoint=mix(traveller,partner,u);
           float ahead=sight.z-focusPoint.z;
-          if(ahead>.42&&townPos.y>baseLevel+.17 && !(gallery<3.2 && townPos.z>-8.43 && townPos.y<3.16)){
+          if(ahead>.42&&townPos.y>baseLevel+.17 && !(gallery>.01 && townPos.z>-8.43 && townPos.y<3.16)){
             vec2 q=(p-A-u*AB)*focusPoint.z;
             float cut=(1.-smoothstep(.83+.37*frame,1.94+.57*frame,length(q*vec2(1.,.74))))*smoothstep(.42,1.12,ahead);
-            if(cut>.001&&fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))<cut*.996)discard;
+            if(cut>.001&&stipple<cut*.996)discard;
           }`)
+        if(o.name==='inlay')shadeInlay(shader,a);
+        if(o.name==='basin'){
+          shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+            vec2 pool=townPos.xz-vec2(0.,-11.04);
+            float depth=length(pool);
+            float crest=sin(35.*depth-3.12*sunTime+.73*sin(17.*pool.x+sunTime));
+            float ripples=.5+.5*sin(pool.x*29.+sin(pool.y*25.+sunTime)*2.+sunTime*.76);
+            float glints=pow(ripples,4.)*smoothstep(-.1,1.,crest);
+            outgoingLight=outgoingLight*(.74+.16*crest)+vec3(.09,.41,.35)*glints+vec3(.01,.043,.045);
+            #include <opaque_fragment>`)
+        }
         if(polished){
           // Directional highlights from the actual grain and the stone joints.
           shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
@@ -180,15 +193,23 @@ export function create(canvas,img,opts){
     const followYaw=-.142+clamp(look.x*.019,-.10,.18)*l;
     cameraYaw=battle?shot.yaw:T.MathUtils.lerp(followYaw,dialogYaw+swing,orbit);
     eye.position.set(Math.sin(cameraYaw)*Math.cos(angle)*dist,Math.sin(angle)*dist,Math.cos(cameraYaw)*Math.cos(angle)*dist).add(look);
-    eye.lookAt(look);if(shot)eye.rotateZ(shot.roll);eye.updateMatrixWorld(true);fresh=false;
+    eye.lookAt(look);if(shot)eye.rotateZ(shot.roll);eye.updateMatrixWorld(true);
     const near=battle?dist-shot.focus:-vec(X(s.x),.74+ground(name,X(s.x),Z(s.y)),Z(s.y)).applyMatrix4(eye.matrixWorldInverse).z;
     focus=near;
     if(a.reveal){
       a.reveal.set(x,y+.83,z).applyMatrix4(eye.matrixWorldInverse);
       a.partner.copy(close?otherWorld:vec(x,y+.83,z)).applyMatrix4(eye.matrixWorldInverse);
       a.frame.value=close;a.baseLevel.value=y;a.sunTime.value=t;
-      a.gallery.value=name==='quay'?T.MathUtils.lerp(10,3.158,T.MathUtils.smoothstep(-z,5.25,8.08)):128
+      if(name==='quay'){
+        // Finish the dissolve even if the party stops on a tread. Different
+        // thresholds on the way back prevent flutter when changing direction.
+        const roof=a.gallery;
+        if(fresh||z<-7.35||z>-7.02)roof.target=z<-7.2?1:0;
+        roof.phase=fresh||!l?roof.target:clamp(roof.phase+(roof.target?1:-1)*dt/.29,0,1);
+        roof.value=T.MathUtils.smoothstep(roof.phase,0,1)
+      }
     }
+    fresh=false;
   }
   function project(x,y,h=0){
     const pos=vec(X(x),h+ground(a?.key,X(x),Z(y)),Z(y)).project(eye);
@@ -340,6 +361,6 @@ export function create(canvas,img,opts){
     impactLabel:id=>a?.duel?.label(id),snapshot:ctx=>{
     if(!a)return;
     post.present();ctx.drawImage(canvas,0,0,ctx.canvas.width,ctx.canvas.height);
-  },stats:()=>({combat:a?.duel?.stats(),field:a?.battlefield?.map,hero:a?.team?.lu?.stats(),people:{...a?.residents.stats(),...Object.fromEntries(
+  },stats:()=>({gallery:a?.gallery?.value,combat:a?.duel?.stats(),field:a?.battlefield?.map,hero:a?.team?.lu?.stats(),people:{...a?.residents.stats(),...Object.fromEntries(
     Object.entries(a?.team||{}).filter(([id])=>id!=='lu').map(([id,member])=>['party-'+id,member.stats()]))},zoom:close,cache:[...recent.keys()],map:a?.key,encounters:[...actors.values()].filter(p=>p.body.visible).map(p=>p.stats()),meshes:a?.scene.children.length,geometries:renderer.info.memory.geometries,reflection:a?.scene.children.some(v=>v.isReflector),shadow:sun?.shadow.map?.width,focus,eye:eye.position.toArray()})}
 }

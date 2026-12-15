@@ -1,3 +1,5 @@
+import {drive} from './props.js';
+import {inlays,socket,roundel} from './inlay.js';
 import {bezel,pinnacle,portal} from './joinery.js';
 import * as T from 'three';
 import {PI,TAU} from './materials.js';
@@ -24,11 +26,14 @@ function tools(a){
       obj.updateMatrix();m.setMatrixAt(i,obj.matrix)
     });
     a.scene.add(m);a.track.push(m);
-    a.effects.push((t,s,duel)=>{
+    const previous=new T.Color();
+    a.effects.push((t,s,duel,dt)=>{
+      const response=t&&a.key!=='arena'&&m.instanceColor?Math.exp(-23*dt):0;
       bulbs.forEach(({value},i)=>{
         const v=value(t,s,duel);
         if(Array.isArray(v))c.setHex(v[0]).multiplyScalar(v[1]);
         else c.setHex(v);
+        if(response){m.getColorAt(i,previous);c.lerp(previous,response)}
         m.setColorAt(i,c)
       });
       m.instanceColor.needsUpdate=true
@@ -56,7 +61,8 @@ function tools(a){
     a.hoop(x,y,z+.07,r,.038,porcelain);
     a.hoop(x,y,z+.08,r*1.055,.04,copper);
     const needle=a.luminous(new T.BoxGeometry(.04,.78*r,.037).translate(0,.34*r,0),x,y,z+.092,mint);
-    a.effects.push((t,s)=>{needle.rotation.z=-t*(typeof speed==='function'?speed(s):speed)});
+    if(typeof speed==='function')drive(a,needle,s=>-speed(s));
+    else a.effects.push(t=>needle.rotation.z=-t*speed);
     a.cyl(x,y,z+.13,.085,.095,gold,.085,12,front)
   }
   function tank(x,y,z,r,h,mode){
@@ -80,7 +86,8 @@ function tools(a){
     a.cyl(x,y+h*1.025,z,r*.36,h*.13,ink,r*.27,12);
     a.glow(x,y+h*.54,z+r,mint,r*2.6,.26)
   }
-  return {a,light,wire,trace,via,chrono,tank,finish}
+  if(a.key==='arena')return {a,light,wire,trace,via,chrono,tank,finish};
+  return {a,light,wire,trace:inlays(a),via:(...p)=>socket(a,...p),chrono,tank,finish}
 }
 
 // A mechanism eases to its switch position, including on a cached return.
@@ -94,87 +101,126 @@ function linkage(a,engaged,apply){
   })
 }
 function docks({a,trace,light,wire,via,chrono}){
-  // Twin sense rails cross the die in the square. The two gold cables over the
-  // water are high-loop bond wires, anchored to pads rather than the walkway.
-  a.floor(0,.95,4.39,4.39,'die',1,1,.07);
-  a.floor(0,6.2,3.52,2.4,'indigo',2,1,.021);
+  // Inlaid sense pair from the harbour clock, down the centre jetty and
+  // along its crossbeam. Only the bonded leads extend over the sea.
+  roundel(a,0,.025,.95,2.07,'compass');
   for(const k of [-1,1]){
+    const at=(x,z)=>[k*x,z];
+    for(const i of [0,1]){
+      const lane=.61+i*.34;
+      trace(.035+i*.002,[at(lane,2.65),at(lane,7.79-i*.19),at(lane+.44,8.23-i*.19),at(6.48,8.23-i*.19)],i?copper:gold,.067);
+      via(k*lane,.038,4.89,.37)
+    }
     for(let i=0;i<4;i++){
       const x=k*(1.26+i*1.71);
-      a.floor(x,9.06,1.61,2.79,'indigo',1,1,.018);
-      a.floor(x,10,1.01,1.01,'bond',1,1,.032);
-      const p=[x,.07,10.16],q=[x*1.15,-.18,12.04];
-      wire(p,q,1.47+.16*i,.047,gold);
+      a.floor(x,9.1,1.58,1.58,'walnut',1,1,.009,0xc2ae94);
+      for(const sign of [-1,1])a.box(x+sign*.74,.018,9.11,.054,.027,1.54,brass);
+      a.cyl(x,.032,9.96,.523,.067,ink,.49,8);
+      a.cyl(x,.079,9.96,.46,.046,brass,.407,8);
+      a.floor(x,9.96,.56,.56,'bond',1,1,.108,0xdbb678);
+      const q=[x*1.15,-.18,12.04];
+      wire([x,.163,9.96],q,1.47+.16*i,.049,brass);
       a.box(q[0],-.51,q[2],1.02,.6,1,brass);
       a.floor(q[0],q[2],.94,.94,'bond',1,1,-.198);
-      trace(.04,[[x,9.48],[x,8.74],[x-k*.26,8.48],[.55*k,8.48]],gold,.045)
+      for(const p of [[x,0,9.96],[q[0],-.31,q[2]]]){
+        a.cyl(p[0],p[1]+.132,p[2],.164,.14,copper,.133,10);
+        a.hoop(p[0],p[1]+.193,p[2],.131,.025,gold,PI/2)
+      }
+      trace(.04,[[x,9.56],[x,8.68],[x-k*.32,8.36],[x-k*.32,8.23]],gold,.062);
+      via(x-k*.32,.04,8.23,.335)
     }
-    for(const [i,x] of [.36,.68,1,1.32].entries()){
-      trace(.054,[[x*k,3.15],[x*k,6.73-i*.23],[(x+.61)*k,7.34-i*.23],[k*(3.08+.32*i),7.34-i*.23],[k*(4.3+.32*i),6.12-i*.23],[k*(4.3+.32*i),5.05]],i%2?copper:gold,.078)
+    // Mooring eyes sit on the timber. The short return never crosses
+    // either opening between the three piers.
+    trace(.038,[at(4.93,8.04),at(4.93,5.79),at(4.52,5.38),at(4.52,5.03)],copper,.066);
+    via(4.93*k,.042,5.89,.52);
+    via(6.48*k,.041,8.12,.48);
+    // The sill branches actually meet their risers and terminate under
+    // the corner pilasters, outside the door steps.
+    for(const i of [0,1]){
+      const x=2.54+i*.254,end=5.57+2.94*(i?1:-1),z=.58+i*.69;
+      trace(.032,[at(1.78,z),...(i?[at(x,z),at(x+.24,z-.24),at(end-.57,z-.24),at(end,z-.81)]:[at(end-.31,z),at(end,z-.31)]),at(end,-2.6)],i?copper:gold,.064);
+      via(end*k,.033,-1.68,.42)
     }
-    for(let i=0;i<13;i++)light(k*.365,.072,3.42+i*.31,.066,.025,.15,(t,s)=>[s.stage>1?mint:amber,blink(-t*4,i*.72)*1.6]);
-    via(k*4.98,.05,6.13,.86);
-    for(const z of [-1.31,3.21]){
-      trace(.045,[[2.21*k,z],[4.9*k,z],[5.5*k,z+.5],[9.04*k,z+.5]],gold,.063);
-      via(k*9.04,.044,z+.5,.45)
+    for(const side of [-1,1]){
+      const x=5.57*k+side*2.94;
+      a.box(x,1.48,-2.645,.135,2.89,.116,brass);
+      a.box(x,1.48,-2.566,.064,2.81,.04,ink);
+      for(const y of [.16,.64,1.89,2.61]){
+        a.box(x,y,-2.612,.214,.118,.194,brass);
+        a.box(x,y,-2.493,.083,.083,.048,porcelain,[0,0,PI*.25])
+      }
+      for(let i=0;i<5;i++)light(x,.82+i*.193,-2.539,.04,.136,.027,
+        (t,s)=>[s.stage<2?amber:mint,.17+blink(t*2.5,i*.71)*.83])
     }
-    for(let i=0;i<4;i++){
-      const x=k*(2.48+i*.68);
-      trace(.042,[[x,-1.27],[x,-1.89],[x+k*.32,-2.21]],copper,.054);
-      a.floor(x+k*.32,-2.22,.31,.31,'bond',1,1,.058)
+    // Carry the fountain overflow along the high street's mosaic border.
+    const branch=k<0?10.84:5.92;
+    for(let i=0;i<2;i++){
+      const z=-10.52-i*.86,x=branch+(i?-.64:.64);
+      trace(2.434,[at(1.28,z),at(x-.58,z),at(x,z-.58),at(x,-13.39)],i?copper:gold,.075);
+      via(k*x,2.438,-12.67,.46);
+      via(k*2.33,2.438,z,.38)
     }
-    // Rebuild the two street façades as analogue input stations.
-    const X=5.57*k;
-    for(const u of [-1,1]){
-      const x=X+u*2.72;
-      a.box(x,2.74,-2.71,.31,5.31,.27,brass);
-      for(let i=0;i<8;i++)light(x,1.01+i*.45,-2.552,.11,.28,.038,
-        (t,s)=>[s.stage<2?amber:mint,blink(t*3,i*.65)+.12]);
-      wire([x,4.74,-2.58],[X+u*.97,4.16,-2.54],.5,.052)
-    }
-    for(let i=0;i<6;i++)a.floor(k*(2.17+i*1.23),-10.94,1.17,1.17,i%2?'via':'indigo',1,1,2.44);
-    for(let i=0;i<3;i++)trace(2.435,[[1.5*k,-10.21+i*.18],[7.32*k,-10.21+i*.18],[(8.15+i*.2)*k,-11.04],[(8.15+i*.2)*k,-12.67]],gold,.07);
     // Common-mode floats in the high-street fountain.
     const x=k*.79;
     a.cyl(x,3.85,-10.65,.061,2.27,gold);
     const float=a.mesh(new T.CylinderGeometry(.21,.19,.24,14),new T.MeshPhongMaterial({color:gold,emissive:0x8d4611}),x,4,-10.65,true);
-    a.effects.push((t,s)=>{float.position.y=3.96+.42*sin(t*2)+(k>0&&s.stage>=1?.39:0)});
+    for(const h of [3.52,4.97]){
+      a.cyl(x,h,-10.65,.123,.112,copper,.136,10);
+      a.cyl(x,h+.074,-10.65,.088,.063,porcelain,.076,10)
+    }
+    const band=new T.Mesh(new T.CylinderGeometry(.218,.218,.082,14),new T.MeshPhongMaterial({color:ink}));
+    float.add(band);
+    linkage(a,s=>k>0&&s.stage>=1,offset=>{float.userData.offset=offset});
+    a.effects.push(t=>{float.position.y=4.012+.225*sin(t*2)+float.userData.offset*.358});
     for(let i=0;i<8;i++)a.box(x+k*.16,3.28+i*.22,-10.61,i%2?.13:.27,.035,.05,porcelain)
   }
   // Street lights are fed by the optional reserve circuit. The east
   // transmitter keys the same rhythm as the audio carrier at the receiver.
   for(let i=0;i<7;i++){
-    const x=-8.18+i*.86;
-    light(x,3.82,-2.075,.46,.135,.04,(t,s)=>[gold,s.reserve==='shore'?(t===0?1.7:1.15+blink(t*2.1,i*.75)):.08]);
-    light(-x,3.82,-2.075,.46,.135,.04,(t,s)=>[mint,s.reserve==='signal'?(call(t)||!t?2.2:.32):.08])
+    const x=-8.12+i*.85;
+    for(const k of [-1,1]){
+      a.box(x*k,3.19,-2.283,.617,.126,.082,copper);
+      a.box(x*k,3.19,-2.23,.5,.093,.032,ink)
+    }
+    light(x,3.19,-2.2,.389,.061,.035,(t,s)=>[gold,s.reserve==='shore'?(t===0?1.7:1.15+blink(t*2.1,i*.75)):.08]);
+    light(-x,3.19,-2.2,.389,.061,.035,(t,s)=>[mint,s.reserve==='signal'?(call(t)||!t?2.2:.32):.08])
   }
+  a.box(-10.84,5.42,-13.44,1.37,.172,.11,ink);
   for(let j=0;j<5;j++){
-    light(-10.84+(j-2)*.36,5.04,-13.018,.24,.26,.03,(t,s)=>[s.pump>=2?mint:red,s.pump>=2?1.3:blink(4*t,j*.52)+.33])
+    light(-10.84+(j-2)*.26,5.42,-13.38,.162,.088,.047,(t,s)=>[s.pump>=2?mint:red,s.pump>=2?1.3:blink(4*t,j*.52)+.33])
   }
   chrono(-5.57,4.65,-2.34,1.12,s=>s.stage>=4?2.3:1.15);
-  bezel(a,5.57,4.62,-2.204,2.34,2.27,0x144354);
-  bezel(a,-10.84,6.43,-13.214,3.51,2.48,0x27534a);
-  bezel(a,5.92,7.03,-13.214,3.49,3.5,0x203555);
-  a.panel(5.57,4.62,-2.25,2.32,2.27,'register');
-  a.panel(-10.84,6.43,-13.26,3.49,2.46,'cell');
-  a.panel(5.92,7.03,-13.26,3.48,3.48,'die');
-  a.floor(0,-11.04,3.11,3.11,'via',1,1,2.463);
+  a.hoop(0,2.447,-11.04,1.49,.042,brass,PI/2);
+  for(let i=0;i<16;i++){
+    const angle=i*TAU/16;
+    a.box(1.49*cos(angle),2.457,-11.04+1.49*sin(angle),.17,.037,.079,gold,[0,-angle,0])
+  }
   // The signal follows the same stepped route the player climbs.
   for(let i=0;i<16;i++){
     const z=-3-(i+.5)*5/16;
-    for(const k of [-1,1])light(k*1.77,.078+2.4*(i+.5)/16,z,.083,.028,.204,
-      (t,s)=>[s.pump>=2?mint:amber,blink(t*4,i*.5)+.26])
+    for(const k of [-1,1]){
+      const y=.029+2.4*(i+.5)/16;
+      a.box(k*1.77,y,z,.173,.021,.258,brass,none,[1,1],0xffffff,false);
+      a.box(k*1.77,y+.014,z,.128,.013,.215,ink,none,[1,1],0xffffff,false);
+      light(k*1.77,y+.024,z,.063,.011,.149,(t,s)=>[s.pump>=2?mint:amber,blink(t*4,i*.5)+.21])
+    }
   }
 }
 
 function divider({a,light,chrono,trace,via}){
-  const x=0;
-  a.floor(x,1,3.56,3.61,'chrono',1,1,.04);
+  roundel(a,0,.026,.92,1.71,'chrono',0x885230);
+  for(const k of [-1,1]){
+    trace(.029,[[k*.66,-.46],[k*.66,-2.52],[k*.36,-2.82],[k*.36,-3.31]],copper,.055);
+    via(k*.66,.032,-2.51,.36)
+  }
   for(const k of [-1,1]){
     chrono(3.75*k,3.31,-5.06,1.02,k<0?1.65:.825);
     a.cog(k*1.85,3.36,-5, .64,k*.42);
-    trace(.05,[[1.79*k,1],[2.15*k,1],[2.82*k,.33],[3.47*k,.33],[3.47*k,-.82]],gold,.084);
-    via(k*2.82,.05,.33,.5)
+    trace(.05,[[1.58*k,1],[2.15*k,1],[2.82*k,.33],[3.47*k,.33],[3.47*k,-.82]],gold,.084);
+    via(k*2.82,.05,.33,.5);
+    // The smaller clock's arbor is fixed into the cabinet.
+    a.cyl(k*2.09,1.71,-5.24,.238,.799,brass,.157,12,front);
+    a.cyl(k*1.85,3.36,-5.36,.162,.61,copper,.141,10,front)
   }
   const desk=a.mesh(new T.BoxGeometry(.075,2.21,.085).translate(0,-1.08,0),new T.MeshPhongMaterial({color:gold}),0,3.42,-4.19,true);
   const bob=a.mesh(new T.CylinderGeometry(.31,.31,.19,20),new T.MeshPhongMaterial({color:gold,emissive:0x603508}),0,0,0,true);
@@ -183,6 +229,11 @@ function divider({a,light,chrono,trace,via}){
   a.cyl(0,.33,-3.82,.73,.64,'walnut',.84,20);
   for(let j=0;j<3;j++){
     const x=[0,-3.75,3.75][j],rate=4/2**j;
+    a.box(x,2.02,-4.57,1.81,.26,.289,'walnut');
+    for(const k of [-1,1]){
+      a.box(x,2.02+k*.104,-4.399,1.81,.035,.093,brass);
+      a.beam([x+.84*k,2.02,-4.53],[x+.84*k,1.74,-5.67],.051,copper)
+    }
     for(let i=0;i<8;i++){
       light(x+(i-3.5)*.2,2.02,-4.38,.147,.12,.05,(t,s)=>[j===0?amber:mint,Math.floor(t*rate)%8===i?2:s.finds.includes('divider')&&i%(1<<j)===0?.68:.07])
     }
@@ -193,6 +244,9 @@ function customs({a,light,trace,via}){
     const x=i*3.56;
     a.box(x,2.99,-4.94,3.37,3.72,.28,'walnut');
     a.panel(x,2.98,-4.784,3.22,3.55,'register');
+    bezel(a,x,2.98,-4.737,3.22,3.55,0x254953);
+    for(let n=-1;n<=1;n++)a.box(x+n*.805,2.98,-4.73,.036,3.47,.091,brass);
+    a.box(x,1.047,-4.813,3.59,.17,.441,'walnut');
     for(let j=0;j<4;j++){
       light(x+(j-1.5)*.802,2.62,-4.74,.34,.065,.042,(t,s)=>s.finds.includes('tickets')&&i===1&&j>=2?[red,1.4]:[amber,(Math.floor(t*2)%4===j?1.5:.14)]);
     }
@@ -202,10 +256,20 @@ function customs({a,light,trace,via}){
     const x=k*.96;
     a.box(x,.46,1.14,.47,.93,1.44,brass);a.box(x,.97,1.14,.49,.14,1.47,'walnut');
     a.floor(x,1.14,.45,1.36,'bond',1,3,1.055);
-    light(x,.72,1.884,.325,.12,.04,t=>[k<0?amber:mint,call(t+k*.18)?1.22:.11]);
+    for(const sign of [-1,1]){
+      a.box(x+.239*sign,.529,1.14,.039,.72,1.232,ink);
+      a.box(x,.54+sign*.393,1.14,.521,.079,1.527,'brass');
+      for(const offset of [-.48,0,.48])
+        a.box(x+.264*sign,.524,1.14+offset,.032,.66,.052,gold)
+    }
+    a.box(x,.71,1.87,.433,.238,.068,ink);
+    a.cyl(x,.371,1.938,.096,.091,copper,.134,8,front);
+    a.cyl(x,.371,1.992,.079,.039,porcelain,.062,8,front);
+    light(x,.72,1.923,.325,.12,.04,t=>[k<0?amber:mint,call(t+k*.18)?1.22:.11]);
     for(let i=0;i<6;i++){
       const z=-3.65+i*.58;
-      trace(.056,[[.38*k,z],[1.93*k,z]],i%2?gold:copper,.058);via(.39*k,.056,z,.39)
+      trace(.047,[[.38*k,z],[.96*k,z],[1.79*k,z],[1.96*k,z-.17]],i%2?gold:copper,.054);
+      via(.39*k,.051,z,.39);via(1.96*k,.051,z-.17,.31);via(.96*k,.058,z,.258)
     }
     trace(.062,[[.96*k,-4.38],[.96*k,.4]],gold,.06)
   }
@@ -227,7 +291,16 @@ function power({a,light,tank,trace,wire,via}){
       tank(x,-.27,-3.81,.49,3.66+i*.83,(t,s)=>s.pump>=2?8+sin(t*2):5+3.6*cos(t*2-i*.6));
       wire([x,3.43+i*.86,-3.81],[k*5.37,2.6,-4.44],2.1+i*.11,.068)
     }
-    a.panel(k*4.87,.69,-2.084,1.86,1.12,'cell');
+    const cabinet=k*4.87;
+    bezel(a,cabinet,.677,-2.062,2.03,1.12,0x254344);
+    a.panel(cabinet,.69,-2.084,1.86,1.12,'cell');
+    for(const v of [-1,1]){
+      const x=cabinet+v*.915;
+      a.cyl(x,.754,-1.94,.09,1.409,brass,.084,8);
+      a.cyl(x,1.469,-1.94,.139,.088,copper,.093,8);
+      trace(.043,[[x,-1.9],[x,-1.17],[x+v*.38,-.79],[x+v*.38,-.54]],copper,.064);
+      via(x+v*.38,.057,-.54,.362)
+    }
     for(let i=0;i<4;i++){
       const x=k*(2.37+i*1.34);
       via(x,.027,1.82,.88);
@@ -242,6 +315,13 @@ function power({a,light,tank,trace,wire,via}){
     a.floor(0,z,19.68,.74,'indigo',18,1,.022);
     trace(.047,[[-9.82,z],[9.82,z]],j?0x42646a:copper,.26);
     for(const k of [-1,1])trace(.043,[[-9.6,z+.241*k],[9.6,z+.241*k]],gold,.042);
+    // Ceramic insulators divide supply and return into service bays.
+    for(let i=-8;i<=8;i+=2){
+      for(const k of [-1,1]){
+        a.box(i,.066,z+.217*k,.121,.046,.231,brass);
+        a.cyl(i,.099,z+.217*k,.041,.029,porcelain,.034,6,none,false)
+      }
+    }
     for(let i=0;i<36;i++)light(-9.29+.53*i,.067,z,.44,.022,.084,(t,s)=>{
       const ok=s.pump>=2;
       const dim=!ok&&i>18?Math.max(.14,.8+.65*sin(2*t)):.94;
@@ -257,8 +337,22 @@ function power({a,light,tank,trace,wire,via}){
   for(let j=0;j<5;j++)a.box(.21*j-1.96,-1.29+j*.055,11.34,.09,.36+j*.11,.19,gold)
 }
 function sampler({a,light,trace,via,wire}){
-  a.floor(1.2,-.62,3.58,1.77,'ivory',2,1,.023);
-  a.floor(1.2,-.62,3.28,1.47,'die',1,1,.038);
+  // Mirrored sampling capacitors sit in one porcelain-and-wood bezel.
+  a.box(1.2,.021,-.62,3.52,.038,1.67,'walnut');
+  a.floor(1.2,-.62,3.29,1.43,'ivory',2,1,.042,0xc6b588);
+  for(const k of [-1,1]){
+    a.box(1.2,.052,-.62+k*.776,3.49,.023,.043,brass);
+    a.box(1.2+k*1.704,.052,-.62,.045,.023,1.57,brass);
+    const x=1.2+k*.816;
+    a.cyl(x,.057,-.62,.646,.021,brass,.625,24,none,false);
+    a.cyl(x,.071,-.62,.58,.015,ink,.56,24,none,false);
+    a.hoop(x,.091,-.62,.483,.023,0x6faca4,PI/2);
+    for(const j of [-1,1]){
+      a.box(x+j*.095,.092,-.62,.076,.033,.653,gold);
+      a.box(x+j*.294,.092,-.62,.348,.031,.049,gold);
+      light(x+j*.094,.117,-.62,.031,.022,.538,(t,s)=>[s.stage>=4?mint:amber,.41+blink(2*t,s.stage>=4?0:k)])
+    }
+  }
   // The two halves open away from the threshold when the DAC code latches.
   for(const k of [-1,1]){
     const paddle=a.mesh(new T.BoxGeometry(1.07,.14,.17).translate(-k*.535,0,0),new T.MeshPhongMaterial({color:gold}),7.49+k*1.08,1.52,-1.16,true);
@@ -283,17 +377,25 @@ function sampler({a,light,trace,via,wire}){
     for(let j=0;j<(8>>i);j++){
       const y=1.12+j*.437;
       a.box(x,y,-3.86,.56,.405,.23,brass);
+      a.box(x-.24,y,-3.689,.034,.312,.072,ink);
+      a.box(x+.24,y,-3.689,.034,.312,.072,ink);
       a.panel(x,y,-3.73,.51,.35,'bond');
       light(x,y,-3.71,.36,.184,.022,(t,s)=>[i%2?gold:mint,s.stage>=5?(i%2?.025:1.55):.11+blink(t*3,i*1.4)]);
     }
-    trace(.048,[[x,-3.08],[x,.79-i*.186],[x-.49,1.28-i*.186],[1.48+i*.13,1.28-i*.186],[1.48+i*.13,1.51]],gold,.049);
+    const top=1.42+((8>>i)-1)*.437;
+    a.box(x,(top+.2)*.5,-4.013,.661,top-.2,.143,'walnut');
+    a.box(x,top,-3.898,.68,.093,.422,brass);
+    a.box(x,.516,-3.886,.137,.856,.13,brass);
+    trace(.048,[[x,-3.88],[x,.79-i*.186],[x-.49,1.28-i*.186],[1.48+i*.13,1.28-i*.186],[1.48+i*.13,1.51]],gold,.049);
     via(x,.035,-2.96,.38)
   }
   for(const k of [-1,1]){
     wire([1.2+k*1.04,.87,-2.82],[1.2+k*1.96,2.25,-3.85],.86,.044);
     trace(.052,[[-5.32+k*.21,-1.28],[-5.32+k*.21,.7],[-4.39+k*.21,1.63],[-1.24+k*.21,1.63],[-.6+k*.21,1.03],[-.6+k*.21,-.41],[.17+k*.21,-1.18]],gold,.062);
     for(let j=0;j<6;j++){
-      a.floor(k*(1.21+j*1.24),8.19,1.16,1.31,j%2?'via':'indigo',1,1,-1.35)
+      const x=k*(1.21+j*1.24);
+      if(!j)trace(-1.361,[[.81*k,7.34],[.81*k,7.71],[1.21*k,8.056],[7.41*k,8.056]],copper,.072);
+      via(x,-1.361,8.056,j%2?.713:.466)
     }
   }
   // Below the scope: one period of the folded waveform, then three periods.
@@ -312,12 +414,14 @@ function clockTree({a,light,trace,via,chrono,wire}){
   linkage(a,s=>s.stage>=6,u=>{span.rotation.z=(1-u)*1.38});
   const plates=new T.PlaneGeometry(3.53,1.89);
   for(const [i,u] of plates.attributes.uv.array.entries())plates.attributes.uv.array[i]=u*(i%2?2:4);
-  const pads=a.mesh(plates,new T.MeshPhongMaterial({map:a.tex('via'),shininess:24}),1.8,.014,0);
+  const pads=a.mesh(plates,new T.MeshPhongMaterial({map:a.tex('walnut'),shininess:19}),1.8,.014,0);
   pads.rotation.x=-PI/2;span.add(pads);
   a.cyl(12,0,3.73,.117,2.54,brass,.117,12,front);
   for(const k of [-1,1]){
     a.cyl(12,0,3.73+k*1.28,.21,.2,gold,.21,10,front);
     a.hoop(12,0,3.73+k*1.386,.156,.031,ink);
+    const shoe=a.mesh(new T.BoxGeometry(3.54,.027,.16),new T.MeshPhongMaterial({color:ink}),1.8,.018,k*.78);
+    span.add(shoe);
     const rail=a.mesh(new T.BoxGeometry(3.49,.024,.058),new T.MeshBasicMaterial({color:gold}),1.8,.028,k*.78);
     span.add(rail);
     a.effects.push((t,s)=>rail.material.color.setHex(s.stage>=7?mint:gold).multiplyScalar(.44+blink(t*3,0)))
@@ -356,13 +460,29 @@ function clockTree({a,light,trace,via,chrono,wire}){
   chrono(0,1.77,1.94,.99,s=>.72+s.relay.length*.52);
   a.cog(0,1.76,1.35,1.31,.28);
   for(const k of [-1,1]){
+    // Equal-branch copper tubing: ferrules mark each split, ceramic collars
+    // carry the line through the timber supports.
+    for(const x of [1.34,2.32,2.84]){
+      a.cyl(x*k,1.7,1.43,.154,.132,copper,.163,10,[0,0,PI/2]);
+      a.cyl((x+.069)*k,1.7,1.43,.139,.044,porcelain,.122,10,[0,0,PI/2])
+    }
+    a.cyl(2.84*k,1.7,1.43,.204,.379,brass,.196,8);
     a.beam([0,1.7,1.43],[k*2.84,1.7,1.43],.105,brass);
     for(const z of [-3.44,3.72]){
       a.beam([k*2.84,1.7,1.43],[k*2.84,1.7,z],.092,brass);
       a.beam([k*2.84,1.7,z],[k*4.66,1.7,z],.074,gold);
       a.cyl(k*2.84,-.12,z,.22,3.74,'slate');
+      const end=k*4.66;
+      a.cyl(end,.729,z,.12,2.03,brass,.122,10);
+      if(z>0)a.cyl(end,-1.16,z,.212,2.41,'moss',.18,8);
+      for(const level of [.063,1.56,1.72])a.cyl(end,level,z,.182,.086,copper,.17,10);
+      a.beam([end,.85,z],[end-k*.77,1.7,z],.064,copper);
       a.cyl(k*2.84,1.7,z,.36,.27,brass);
-      light(k*2.84,1.96,z,.27,.28,.27,(t,s)=>[s.relay.length===3?mint:amber,blink(t*4,z<0?0:1.9)+.3])
+      for(const y of [.34,1.38,1.826])a.cyl(k*2.84,y,z,.281,.078,gold,.284,10);
+      a.hoop(k*2.84,1.98,z,.214,.032,brass,PI/2);
+      for(const u of [-1,1])a.cyl(k*2.84+.167*u,1.988,z,.03,.31,brass,.028,6);
+      a.cyl(k*2.84,2.174,z,.213,.153,brass,.065,8);
+      light(k*2.84,1.96,z,.213,.262,.215,(t,s)=>[s.relay.length===3?mint:amber,blink(t*4,z<0?0:1.9)+.3])
     }
     for(const [x,z,h,index] of (k===1?[[6.04,-.45,0,2]]:[[-7.72,-9.76,2.1,0],[0,-15.35,3.55,1]])){
       chrono(x,h+3.14,z-.27,.88,s=>s.relay.length===3?2.5:s.relay.includes(index)?1.87:.27);
@@ -381,19 +501,32 @@ function clockTree({a,light,trace,via,chrono,wire}){
         light(x,h+.064,z+k*.49,.48,.015,.047,(t,s)=>[s.stage>=6?mint:amber,.13+blink(t*4,k*(i-w)*.95+(h?1.2:0))])
       }
     }
-    a.floor(8*k,3.04,3.67,3.67,'chrono',1,1,.042);
+    roundel(a,8*k,.015,3.04,1.763,'chrono',0x2f675f);
+    for(const offset of [-.49,.49]){
+      const z=5.91+offset;
+      trace(.051,[[5*k,z],[6.83*k,z],[(7.66+offset*.51)*k,z-.58],[(7.66+offset*.51)*k,4.62]],gold,.056);
+      via(k*5.11,.052,z,.366)
+    }
+    for(const z of [-8.49,-7.51]){
+      trace(2.144,[[3.88*k,z],[5.93*k,z],[6.46*k,z-.53],[7.69*k,z-.53]],copper,.063);
+      via(k*7.69,2.146,z-.53,.548)
+    }
   }
-  for(let i=0;i<3;i++)a.floor(0,2.4+i*.77,.75,.75,'via',1,1,.04)
+  for(const k of [-1,1])trace(.034,[[k*.295,1.94],[k*.295,4.42],[k*.56,4.685],[k*.56,5.42]],gold,.063);
+  for(let i=0;i<3;i++)via(0,.034,2.56+i*.77,.508)
 }
 function crown({a,light,wire,trace,via}){
-  a.floor(0,4,3.54,3.54,'die',1,1,.071);
+  roundel(a,0,.021,4,2.057,'rose',0x324979);
+  // A centre-tapped glass relay links the paired staircases.
+  roundel(a,0,1.83,-6,1.592,'compass',0x254964);
   for(let j=0;j<8;j++){
     const phi=TAU*j/8,x=3.1*cos(phi),z=4+3.1*sin(phi);
-    a.floor(x,z,.9,.9,'bond',1,1,.04);
-    light(x,.07,z,.42,.023,.42,(t,s)=>[s.checked?mint:gold,s.checked?1.5:.12+blink(t*3,j*.78)])
+    trace(.023,[[2.02*cos(phi),4+2.02*sin(phi)],[x,z]],gold,.056);
+    a.cyl(x,.036,z,.365,.051,brass,.332,8);
+    a.cyl(x,.074,z,.291,.054,ink,.254,8);
+    light(x,.112,z,.273,.026,.273,(t,s)=>[s.checked?mint:gold,s.checked?1.5:.12+blink(t*3,j*.78)])
   }
   for(const k of [-1,1]){
-    const x=4.32*k;
     for(let j=0;j<4;j++){
       const x=k*(2.45+j*1.28);
       const h=6.73-.49*j;
@@ -407,19 +540,36 @@ function crown({a,light,wire,trace,via}){
         if(!bars.includes('abcdefg'[i]))continue;
         a.box(x+u*.15,h+1.27+v*.263,-16.107,u?.054:.3,u?.233:.05,.05,porcelain)
       }
-      for(let u=0;u<4;u++)light(x,h-1.28+u*.58,-16.14,.56,.416,.04,(t,s)=>[s.checked?mint:k>0?amber:blue,s.checked?(call(t-number*.12+3.2)?2:.59):.19+blink(t*2,j*.43+u*.64)]);
+      for(let u=0;u<4;u++){
+        const y=h-1.28+u*.58;
+        a.box(x,y,-16.142,.764,.474,.081,brass);
+        a.box(x,y,-16.087,.684,.415,.044,ink);
+        light(x,y,-16.044,.547,.298,.04,(t,s)=>[s.checked?mint:k>0?amber:blue,s.checked?(call(t-number*.12+3.2)?1.43:.37):.162+blink(t*2,j*.43+u*.64)]);
+        for(const side of [-1,1])a.box(x+side*.272,y,-16,.125,.125,.045,gold,[0,0,PI/4]);
+        a.box(x,y,-16.011,.029,.338,.034,copper)
+      }
+      // Each of the eight readouts has a foot and an inlet on the upper deck.
+      a.cyl(x,3.846,-15.383,.188,.838,'slate',.145,8);
+      a.cyl(x,3.522,-15.383,.278,.184,brass,.225,8);
+      a.beam([x,4.192,-15.38],[x,h-1.77,-16.33],.081,brass);
       wire([x,h+1.98,-16.4],[.35*k,7.17,-16.33],2.11+.36*j,.047,gold);
-      trace(3.446,[[x,-15.2],[x,-13.64],[x*.8,-12.46],[1.07*k,-12.46]],gold,.057)
+      const z=-14.517+j*.72;
+      trace(3.437+j*.002,[[x,-15.32],[x,z-.44],[x-.44*k,z],[1.1*k,z]],j%2?gold:copper,.053);
+      via(x-.44*k,3.448,z,.319)
     }
+    trace(1.842,[[1.24*k,-5.35],[1.9*k,-5],[5.89*k,-5]],gold,.071);
     for(let j=0;j<4;j++)via(k*(2.2+j*1.23),1.843,-5,.75);
-    for(let i=0;i<3;i++)trace(.046,[[1.77*k,4+i*.21],[x,4+i*.21],[x+k*.64,3.36+i*.21],[7.42*k,3.36+i*.21],[7.42*k,1.25]],gold,.083)
+    for(const i of [-1,0,1]){
+      const z=4+i*.294,end=k*(7.4+i*.37);
+      trace(.04,[[1.92*k,z],[4.27*k,z],[(4.91+i*.04)*k,z-.64],[end-.43*k,z-.64],[end,z-1.07],[end,.98]],gold,.066)
+    }
   }
   for(let i=0;i<8;i++){
     const x=4.69+i%4*.54,z=-6.27+.52*Math.floor(i/4);
     a.floor(x,z,.51,.5,i%4===0||i%4===3?'via':'bond',1,1,1.842);
     light(x,1.86,z,.153,.018,.153,(t,s)=>[s.trim?mint:gold,s.trim?1.38:.21])
   }
-  a.floor(0,-13.29,3.67,3.67,'chrono',1,1,3.46);
+  roundel(a,0,3.451,-13.45,1.925,'chrono',0x29426b);
   for(let i=0;i<11;i++)light(0,1.88+1.6*(i+.5)/11,-8-3*(i+.5)/11,.87,.03,.09,(t,s)=>[s.checked?mint:gold,.23+blink(t*3,i*.56)])
 }
 

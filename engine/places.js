@@ -13,6 +13,17 @@ function plate(a,x,z,w,d,top,wall='brick',y=0,repeat=4){
 }
 function lab(a){
   decks(a,1);
+  // The gap between the two independent stair footprints is a service
+  // chase. Its cover follows the pitch of both flights, not the upper floor.
+  const mid=-1.84,angle=Math.atan2(1.4,2.75);
+  a.box(mid,-1.62,5.375,1.08,1.03,2.75,'walnut');
+  a.box(mid,-.797,5.375,1.08,.238,3.06,'wood',[angle,0,0]);
+  a.box(mid,-.689,5.375,.762,.059,3.04,'brass',[angle,0,0]);
+  a.box(mid,-.658,5.375,.599,.045,3.016,iron,[angle,0,0]);
+  for(let j=0;j<12;j++){
+    const t=(j+.5)/12;
+    a.box(mid,.07-1.4*t,4+2.75*t,.596,.046,.097,j%3?bronze:gold,[angle,0,0])
+  }
   a.box(0,-2.71,8.73,17.5,2.46,4.49,'walnut',[0,0,0],[5,1]);
   for(const k of [-1,1]){
     a.box(k<0?-6.94:k*5.29,-1.24,5.32,k<0?4.46:7.83,2.33,2.69,'walnut',[0,0,0],[4,1]);
@@ -28,7 +39,7 @@ function lab(a){
     a.box(k*9.32,1.23,8.58,.67,5.38,6.83,'shelf',[0,0,0],[3,2]);
     a.box(k*5.41,1.17,-5.1,9.47,10,1.94,'brick')
   }
-  a.floor(0,8.91,14,1.53,'rug',5,1,-1.38);
+  a.floor(0,9,14,1.43,'rug',5,1,-1.38);
   a.rail(-8.81,8.72,10.96,-1.4,true,.6);
   a.scene.background.setHex(0x130e1a);
   plate(a,0,-.19,20.6,8.36,'walnut','wood',0,3.82);
@@ -115,8 +126,6 @@ function vault(a){
         a.cyl(k*(.6+i*.18),.035,z+i*.052,.092,.04,bronze);
       }
     }
-    const lamp=a.luminous(new T.BoxGeometry(6.79,.02,.057),k*3.54,.03,-1.15,0xff4f87);
-    a.effects.push((t,s)=>lamp.material.color.setHex(s.pump>=2?0x1ee9e2:0xe63854).multiplyScalar(1.65+.8*Math.sin(t*4)));
   }
   a.box(0,3,-8.1,28,12,.5,'brick',[0,0,0],[7,4],0x556675);
   for(let i=-3;i<=3;i++){
@@ -128,9 +137,7 @@ function vault(a){
     a.lantern(x,1.36,-5.29,.9);
   }
   for(const x of [-4.87,4.87]){
-    a.wheel(x,1.56,-4.97,2.28,x>0?.55:-.55);
-    const rotor=a.scene.children.at(-1);
-    a.effects.push((t,s)=>rotor.rotation.z=Math.sign(x)*t*(s.pump>=2?.55:.074));
+    a.wheel(x,1.56,-4.97,2.28,s=>Math.sign(x)*(s.pump>=2?.55:.074));
     a.lamp(x,1.88,-3.1,x>0?0xff7133:0x29ffff,12,5.54);
     a.box(x,.66,-2.7,2.22,1.29,1.21,'brass');
     a.panel(x,1.15,-2,1.52,1.24,x>0?'cell':'scope',[-.28,0,0]);
@@ -146,7 +153,9 @@ function vault(a){
   const gate=a.mesh(new T.BoxGeometry(2.96,4.49,.44),new T.MeshLambertMaterial({map:a.tex('lift')}),0,1.26,-4.48,true);
   const bulb=a.gem(0,1.94,-3.3,.37,0xfe44ab);
   a.lamp(0,2.4,-2.61,0xf93a9f,9,4.31);
-  a.effects.push((t,s)=>{gate.position.y+=(s.pump>=3?5.04-gate.position.y:1.26-gate.position.y)*.1;
+  a.effects.push((t,s,c,dt)=>{
+    const stop=s.pump>=3?5.04:1.26;
+    gate.position.y=t?T.MathUtils.damp(gate.position.y,stop,5.8,dt):stop;
     const clr=s.pump>=2?0x5fffff:0xff469b;bulb.core.material.color.setHex(clr).multiplyScalar(3);bulb.halo.material.color.setHex(clr)});
   for(const k of [-1,1])for(let i=0;i<3;i++)a.cyl(k*(7.98+.3*i),.33,2.9,.15+i*.033,1.85,'brass',.18+i*.033,10,[0,0,PI/2]);
 }
@@ -183,14 +192,10 @@ function spire(a){
     a.cog(k*7.42,4.13,-13.39,1.42,k*.26);
     a.water(k*6.27,-.19,-16,1.21,7.76,true,true);
     a.lamp(k*4.16,5.23,-15.53,0x32dfff,11,6);
-    for(let i=0;i<3;i++)a.box(k*(2.58+i*.18),.014,4,.034,.026,7.94,gold)
   }
   a.box(5.52,2.32,-7.19,2.13,1,1.12,'brass');
   a.panel(5.52,3.13,-6.84,1.57,1.19,'chip',[-.66,0,0]);
-  for(let i=0;i<3;i++)a.hoop(0,.02,4,1.82+i*.18,.022,gold,PI/2);
-  a.floor(0,4,3.42,3.42,'compass',1,1,.017);
-  a.floor(0,-6,3.63,3.63,'mosaic',2,2,1.822);
-  a.floor(0,-6,3.4,3.4,'via',1,1,1.843);
+  a.floor(0,-6,3.48,3.48,'mosaic',2,2,1.822);
   a.hoop(0,3.43,-13.45,2.04,.037,gold,PI/2);
   a.lamp(0,5.36,-14.68,0x31d9ff,21,7.8);
   orrery(a,0,6.78,-16.04,2.38);
